@@ -28,14 +28,14 @@ export const AdminRbacPage: React.FC = () => {
       </div>
 
       {/* RBAC Matrix */}
-      <div className="rounded-xl border border-stone-200 bg-white shadow-xs overflow-hidden">
-        <div className="border-b border-stone-200 px-5 py-3.5 flex items-center gap-2">
+      <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
+        <div className="border-b border-[#E5E2DC] px-5 py-3.5 flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-700" />
           <h3 className="text-sm font-semibold text-stone-900">User & Branch Permissions</h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-stone-50 text-xs uppercase text-stone-500 border-b border-stone-200">
+            <thead className="bg-[#F8F7F4] text-[11px] uppercase tracking-wider text-stone-500 border-b border-[#E5E2DC]">
               <tr>
                 <th className="px-4 py-3">User / Branch</th>
                 <th className="px-4 py-3">Role</th>
@@ -76,8 +76,8 @@ export const AdminRbacPage: React.FC = () => {
       </div>
 
       {/* Audit Trail */}
-      <div className="rounded-xl border border-stone-200 bg-white shadow-xs overflow-hidden">
-        <div className="border-b border-stone-200 px-5 py-3.5 flex items-center gap-2">
+      <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
+        <div className="border-b border-[#E5E2DC] px-5 py-3.5 flex items-center gap-2">
           <History className="w-4 h-4 text-amber-700" />
           <h3 className="text-sm font-semibold text-stone-900">
             Immutable Audit Trail ({auditLogs.length} events)

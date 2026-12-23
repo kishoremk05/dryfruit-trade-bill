@@ -58,7 +58,7 @@ export const PaymentsCreditPage: React.FC = () => {
 
       {/* Cash vs Bank Summary + Record Payment */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-xs">
+        <div className="rounded-2xl border border-[#E5E2DC] bg-white p-4 shadow-[0_1px_2px_rgba(24,34,29,0.04)]">
           <div className="flex items-center justify-between text-xs font-medium text-stone-500">
             <span>Cash Collection Register</span>
             <Banknote className="w-4 h-4 text-emerald-600" />
@@ -69,7 +69,7 @@ export const PaymentsCreditPage: React.FC = () => {
           <p className="mt-1 text-xs text-stone-500">{cashPayments.length} cash receipt(s)</p>
         </div>
 
-        <div className="rounded-xl border border-stone-200 bg-white p-4 shadow-xs">
+        <div className="rounded-2xl border border-[#E5E2DC] bg-white p-4 shadow-[0_1px_2px_rgba(24,34,29,0.04)]">
           <div className="flex items-center justify-between text-xs font-medium text-stone-500">
             <span>Bank / UPI / Cheque Register</span>
             <Landmark className="w-4 h-4 text-sky-600" />
@@ -82,7 +82,7 @@ export const PaymentsCreditPage: React.FC = () => {
 
         <form
           onSubmit={handlePay}
-          className="rounded-xl border border-stone-200 bg-white p-4 shadow-xs space-y-2.5"
+          className="rounded-2xl border border-[#E5E2DC] bg-white p-4 shadow-[0_1px_2px_rgba(24,34,29,0.04)] space-y-2.5"
         >
           <div className="text-xs font-semibold text-stone-900">Record Bill Settlement</div>
           <select
@@ -140,8 +140,8 @@ export const PaymentsCreditPage: React.FC = () => {
       </div>
 
       {/* Overdue & Credit Interest Table */}
-      <div className="rounded-xl border border-stone-200 bg-white shadow-xs overflow-hidden">
-        <div className="border-b border-stone-200 px-5 py-3.5 flex items-center gap-2">
+      <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
+        <div className="border-b border-[#E5E2DC] px-5 py-3.5 flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-amber-600" />
           <h3 className="text-sm font-semibold text-stone-900">
             Credit Ageing & Overdue Interest Monitor
@@ -149,7 +149,7 @@ export const PaymentsCreditPage: React.FC = () => {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-stone-50 text-xs uppercase text-stone-500 border-b border-stone-200">
+            <thead className="bg-[#F8F7F4] text-[11px] uppercase tracking-wider text-stone-500 border-b border-[#E5E2DC]">
               <tr>
                 <th className="px-4 py-3">Bill No</th>
                 <th className="px-4 py-3">Customer (Credit Terms)</th>

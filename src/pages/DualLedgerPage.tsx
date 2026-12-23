@@ -70,7 +70,7 @@ export const DualLedgerPage: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* Pending Slip Ledger */}
-        <div className="rounded-xl border border-amber-200 bg-white shadow-xs overflow-hidden">
+        <div className="rounded-2xl border border-amber-200 bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
           <div className="bg-amber-50 border-b border-amber-200 px-5 py-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-amber-700" />
@@ -109,7 +109,7 @@ export const DualLedgerPage: React.FC = () => {
         </div>
 
         {/* Final Ledger */}
-        <div className="rounded-xl border border-emerald-200 bg-white shadow-xs overflow-hidden">
+        <div className="rounded-2xl border border-emerald-200 bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
           <div className="bg-emerald-50 border-b border-emerald-200 px-5 py-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <BookOpenCheck className="w-4 h-4 text-emerald-700" />

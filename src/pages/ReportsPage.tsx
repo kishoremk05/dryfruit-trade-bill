@@ -137,10 +137,10 @@ export const ReportsPage: React.FC = () => {
           <button
             key={t.id}
             onClick={() => setReportTab(t.id)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+            className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer ${
               reportTab === t.id
-                ? 'bg-amber-700 text-white'
-                : 'bg-white border border-stone-200 text-stone-700 hover:bg-stone-50'
+                ? 'bg-[#C26A1B] text-white shadow-xs'
+                : 'bg-white border border-[#E5E2DC] text-stone-700 hover:bg-stone-50'
             }`}
           >
             {t.label}
@@ -148,7 +148,7 @@ export const ReportsPage: React.FC = () => {
         ))}
       </div>
 
-      <div className="rounded-xl border border-stone-200 bg-white shadow-xs overflow-hidden">
+      <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
         {reportTab === 'stock' && (
           <table className="w-full text-left text-sm">
             <thead className="bg-stone-50 text-xs uppercase text-stone-500 border-b border-stone-200">

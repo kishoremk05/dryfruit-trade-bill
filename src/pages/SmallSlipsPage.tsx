@@ -104,7 +104,7 @@ export const SmallSlipsPage: React.FC = () => {
       {/* Create Slip Form */}
       <form
         onSubmit={handleCreate}
-        className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs space-y-4"
+        className="rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-[0_1px_2px_rgba(24,34,29,0.04)] space-y-4"
       >
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-semibold text-stone-900 flex items-center gap-2">
@@ -205,7 +205,7 @@ export const SmallSlipsPage: React.FC = () => {
           </div>
           <button
             type="submit"
-            className="rounded-lg bg-amber-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-amber-800 transition"
+            className="rounded-xl bg-[#C26A1B] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#A85814] transition cursor-pointer"
           >
             {isEffectiveOffline ? 'Save Offline Slip' : 'Generate Small Slip'}
           </button>
@@ -241,8 +241,8 @@ export const SmallSlipsPage: React.FC = () => {
       )}
 
       {/* Slips Table */}
-      <div className="rounded-xl border border-stone-200 bg-white shadow-xs overflow-hidden">
-        <div className="border-b border-stone-200 px-5 py-3.5 flex items-center justify-between">
+      <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
+        <div className="border-b border-[#E5E2DC] px-5 py-3.5 flex items-center justify-between">
           <h3 className="text-sm font-semibold text-stone-900">Small Slips Register</h3>
           <button
             onClick={() => window.print()}
@@ -253,7 +253,7 @@ export const SmallSlipsPage: React.FC = () => {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-stone-50 text-xs uppercase text-stone-500 border-b border-stone-200">
+            <thead className="bg-[#F8F7F4] text-[11px] uppercase tracking-wider text-stone-500 border-b border-[#E5E2DC]">
               <tr>
                 <th className="px-4 py-3">Slip No</th>
                 <th className="px-4 py-3">Branch</th>

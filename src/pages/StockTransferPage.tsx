@@ -62,8 +62,8 @@ export const StockTransferPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-stone-900">Inter-Branch Stock Transfer</h2>
-          <p className="text-xs text-stone-500">
+          <h2 className="text-lg font-bold text-stone-900 tracking-tight">Inter-Branch Stock Transfer</h2>
+          <p className="text-xs text-stone-500 mt-0.5">
             Dispatch stock from Head Office to Kanpur, Gorakhpur, Delhi, or Banaras. Receiving
             branch inventory updates upon confirmation of receipt.
           </p>
@@ -85,10 +85,10 @@ export const StockTransferPage: React.FC = () => {
       {/* Dispatch Form */}
       <form
         onSubmit={handleDispatch}
-        className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs space-y-4"
+        className="rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-[0_1px_2px_rgba(24,34,29,0.04)] space-y-4"
       >
-        <h3 className="text-sm font-semibold text-stone-900 flex items-center gap-2">
-          <Send className="w-4 h-4 text-amber-600" />
+        <h3 className="text-sm font-bold text-stone-900 flex items-center gap-2">
+          <Send className="w-4 h-4 text-[#C26A1B]" />
           New Stock Dispatch
         </h3>
 
@@ -163,7 +163,7 @@ export const StockTransferPage: React.FC = () => {
           />
           <button
             type="submit"
-            className="inline-flex items-center gap-2 rounded-lg bg-amber-700 px-4 py-2 text-sm font-medium text-white hover:bg-amber-800 transition"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#C26A1B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#A85814] transition cursor-pointer"
           >
             <ArrowRightLeft className="w-4 h-4" />
             Dispatch Stock
@@ -214,9 +214,9 @@ export const StockTransferPage: React.FC = () => {
       </form>
 
       {/* Transfer List */}
-      <div className="rounded-xl border border-stone-200 bg-white shadow-xs overflow-hidden">
-        <div className="border-b border-stone-200 px-5 py-3.5 flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-stone-900 flex items-center gap-2">
+      <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
+        <div className="border-b border-[#E5E2DC] px-5 py-3.5 flex items-center justify-between">
+          <h3 className="text-sm font-bold text-stone-900 flex items-center gap-2">
             <Truck className="w-4 h-4 text-stone-600" />
             Transfer Register
           </h3>
@@ -227,7 +227,7 @@ export const StockTransferPage: React.FC = () => {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-stone-50 text-xs uppercase text-stone-500 border-b border-stone-200">
+            <thead className="bg-[#F8F7F4] text-[11px] uppercase tracking-wider text-stone-500 border-b border-[#E5E2DC]">
               <tr>
                 <th className="px-4 py-3">Transfer No</th>
                 <th className="px-4 py-3">Route</th>

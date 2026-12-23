@@ -72,8 +72,8 @@ export const FinalBillingPage: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Select Pending Slips */}
-        <div className="lg:col-span-2 rounded-xl border border-stone-200 bg-white shadow-xs overflow-hidden">
-          <div className="border-b border-stone-200 px-5 py-3.5">
+        <div className="lg:col-span-2 rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
+          <div className="border-b border-[#E5E2DC] px-5 py-3.5">
             <h3 className="text-sm font-semibold text-stone-900">
               1. Select Pending Small Slips to Convert ({pendingSlips.length} available)
             </h3>
@@ -127,7 +127,7 @@ export const FinalBillingPage: React.FC = () => {
         {/* Conversion Form */}
         <form
           onSubmit={handleConvert}
-          className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs space-y-4"
+          className="rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-[0_1px_2px_rgba(24,34,29,0.04)] space-y-4"
         >
           <h3 className="text-sm font-semibold text-stone-900 flex items-center gap-2">
             <FileCheck2 className="w-4 h-4 text-emerald-600" />
@@ -226,8 +226,8 @@ export const FinalBillingPage: React.FC = () => {
       </div>
 
       {/* Final Bills Register */}
-      <div className="rounded-xl border border-stone-200 bg-white shadow-xs overflow-hidden">
-        <div className="border-b border-stone-200 px-5 py-3.5 flex items-center justify-between">
+      <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
+        <div className="border-b border-[#E5E2DC] px-5 py-3.5 flex items-center justify-between">
           <h3 className="text-sm font-semibold text-stone-900 flex items-center gap-2">
             <FileText className="w-4 h-4 text-stone-600" />
             Final Bills & Tax Invoices
@@ -241,7 +241,7 @@ export const FinalBillingPage: React.FC = () => {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-stone-50 text-xs uppercase text-stone-500 border-b border-stone-200">
+            <thead className="bg-[#F8F7F4] text-[11px] uppercase tracking-wider text-stone-500 border-b border-[#E5E2DC]">
               <tr>
                 <th className="px-4 py-3">Bill No</th>
                 <th className="px-4 py-3">Customer</th>

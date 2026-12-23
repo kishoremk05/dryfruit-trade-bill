@@ -88,7 +88,7 @@ export const MastersPage: React.FC = () => {
         {/* Add Product */}
         <form
           onSubmit={handleAddProduct}
-          className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs space-y-3"
+          className="rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-[0_1px_2px_rgba(24,34,29,0.04)] space-y-3"
         >
           <h3 className="text-sm font-semibold text-stone-900 flex items-center gap-2">
             <PackagePlus className="w-4 h-4 text-amber-700" /> Add Raisin / Dryfruit SKU
@@ -147,7 +147,7 @@ export const MastersPage: React.FC = () => {
         {/* Add Customer */}
         <form
           onSubmit={handleAddCustomer}
-          className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs space-y-3"
+          className="rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-[0_1px_2px_rgba(24,34,29,0.04)] space-y-3"
         >
           <h3 className="text-sm font-semibold text-stone-900 flex items-center gap-2">
             <UserPlus className="w-4 h-4 text-emerald-700" /> Add Customer & Credit Terms
@@ -226,8 +226,8 @@ export const MastersPage: React.FC = () => {
 
       {/* Tables */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-xl border border-stone-200 bg-white shadow-xs overflow-hidden">
-          <div className="border-b border-stone-200 px-4 py-3 text-xs font-semibold text-stone-900">
+        <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
+          <div className="border-b border-[#E5E2DC] px-4 py-3 text-xs font-bold text-stone-900">
             Active Raisin & Dryfruit SKUs ({products.length})
           </div>
           <div className="divide-y divide-stone-100">
@@ -245,8 +245,8 @@ export const MastersPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-xl border border-stone-200 bg-white shadow-xs overflow-hidden">
-          <div className="border-b border-stone-200 px-4 py-3 text-xs font-semibold text-stone-900">
+        <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
+          <div className="border-b border-[#E5E2DC] px-4 py-3 text-xs font-bold text-stone-900">
             Registered Customers ({customers.length})
           </div>
           <div className="divide-y divide-stone-100">
