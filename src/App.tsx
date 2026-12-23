@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { AuthGate } from './components/AuthGate';
+import { BrandIcon } from './components/BrandIcon';
 import { ErpProvider, useErp } from './context/ErpContext';
 import type { PermissionSet } from './types/erp';
 
@@ -101,10 +102,8 @@ const ErpShell: React.FC = () => {
   const SidebarContent = (
     <div className="flex h-full flex-col bg-[#18221D] text-stone-200">
       <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
-        <div className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-xl bg-[#C26A1B] text-white flex items-center justify-center font-bold text-sm shadow-sm">
-            KF
-          </div>
+        <div className="flex items-center gap-2.5">
+          <BrandIcon className="w-8 h-8 shrink-0" />
           <div>
             <h1 className="text-sm font-bold text-white tracking-tight">KishmishFlow</h1>
             <p className="text-[11px] text-stone-400">Dryfruit Trading ERP</p>

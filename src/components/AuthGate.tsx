@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Lock, ShieldCheck } from 'lucide-react';
 import { useErp } from '../context/ErpContext';
+import { BrandIcon } from './BrandIcon';
 
 export const AuthGate: React.FC = () => {
   const { signInWithSupabase } = useErp();
@@ -24,9 +25,7 @@ export const AuthGate: React.FC = () => {
         {/* Top Brand Band */}
         <div className="bg-[#18221D] px-6 py-5 text-white">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-[#C26A1B] text-white flex items-center justify-center font-bold text-sm shadow-inner">
-              KF
-            </div>
+            <BrandIcon className="w-9 h-9 shrink-0" />
             <div>
               <h1 className="text-base font-bold tracking-tight">KishmishFlow ERP</h1>
               <p className="text-xs text-stone-300">
