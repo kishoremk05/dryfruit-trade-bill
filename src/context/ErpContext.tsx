@@ -217,10 +217,15 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       isHeadOffice: Boolean(row.is_head_office),
     }));
 
-    setState((prev) => ({
-      ...prev,
-      branches: mappedBranches,
-    }));
+    setState((prev) => {
+      const byCode = new Map<string, Branch>();
+      for (const b of INITIAL_BRANCHES) byCode.set(b.code, b);
+      for (const b of mappedBranches) byCode.set(b.code, b);
+      return {
+        ...prev,
+        branches: Array.from(byCode.values()),
+      };
+    });
   }, []);
 
   useEffect(() => {
