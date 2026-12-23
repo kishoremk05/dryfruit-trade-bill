@@ -1,10 +1,16 @@
 import React, { useState } from 'react';
-import { PackagePlus, UserPlus } from 'lucide-react';
+import { Building2, PackagePlus, UserPlus } from 'lucide-react';
 import { useErp } from '../context/ErpContext';
 
 export const MastersPage: React.FC = () => {
-  const { branches, products, customers, addProduct, addCustomer } = useErp();
+  const { branches, products, customers, activeUser, addBranch, addProduct, addCustomer } = useErp();
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // Branch form (Admin)
+  const [bCode, setBCode] = useState('');
+  const [bName, setBName] = useState('');
+  const [bCity, setBCity] = useState('');
+  const [bGstin, setBGstin] = useState('');
 
   // Product form
   const [sku, setSku] = useState('');
@@ -21,6 +27,23 @@ export const MastersPage: React.FC = () => {
   const [cCity, setCCity] = useState('Gorakhpur');
   const [cCreditDays, setCCreditDays] = useState(15);
   const [cInterest, setCInterest] = useState(18);
+
+  const handleAddBranch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await addBranch({
+      code: bCode,
+      name: bName,
+      city: bCity,
+      gstin: bGstin,
+    });
+    setFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) {
+      setBCode('');
+      setBName('');
+      setBCity('');
+      setBGstin('');
+    }
+  };
 
   const handleAddProduct = (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,6 +105,71 @@ export const MastersPage: React.FC = () => {
         >
           {feedback.text}
         </div>
+      )}
+
+      {activeUser.permissions.admin && (
+        <form
+          onSubmit={handleAddBranch}
+          className="rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-[0_1px_2px_rgba(24,34,29,0.04)] space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-stone-900 flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-[#C26A1B]" /> Add New Branch Location (Admin)
+            </h3>
+            <span className="text-xs text-stone-500">
+              {branches.length} active location(s)
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <input
+              type="text"
+              placeholder="Code (e.g. LKO)"
+              maxLength={6}
+              value={bCode}
+              onChange={(e) => setBCode(e.target.value)}
+              className="rounded-xl border border-stone-300 px-3 py-2 text-xs font-mono uppercase"
+            />
+            <input
+              type="text"
+              placeholder="Branch Name (e.g. Lucknow Branch)"
+              value={bName}
+              onChange={(e) => setBName(e.target.value)}
+              className="lg:col-span-2 rounded-xl border border-stone-300 px-3 py-2 text-xs"
+            />
+            <input
+              type="text"
+              placeholder="City (e.g. Lucknow)"
+              value={bCity}
+              onChange={(e) => setBCity(e.target.value)}
+              className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+            />
+            <input
+              type="text"
+              placeholder="GSTIN (Optional)"
+              value={bGstin}
+              onChange={(e) => setBGstin(e.target.value)}
+              className="rounded-xl border border-stone-300 px-3 py-2 text-xs font-mono uppercase"
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div className="flex flex-wrap gap-1.5">
+              {branches.map((b) => (
+                <span
+                  key={b.id}
+                  className="rounded-lg bg-[#F8F7F4] border border-[#E5E2DC] px-2 py-0.5 text-[11px] font-mono text-stone-700"
+                >
+                  {b.code} · {b.city}
+                </span>
+              ))}
+            </div>
+            <button
+              type="submit"
+              className="rounded-xl bg-[#18221D] px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800 cursor-pointer"
+            >
+              + Add Branch
+            </button>
+          </div>
+        </form>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -225,6 +313,71 @@ export const MastersPage: React.FC = () => {
       </div>
 
       {/* Tables */}
+      {activeUser.permissions.admin && (
+        <form
+          onSubmit={handleAddBranch}
+          className="rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-[0_1px_2px_rgba(24,34,29,0.04)] space-y-3"
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-stone-900 flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-[#C26A1B]" /> Add New Branch Location (Admin)
+            </h3>
+            <span className="text-xs text-stone-500">
+              {branches.length} active location(s)
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <input
+              type="text"
+              placeholder="Code (e.g. LKO)"
+              maxLength={6}
+              value={bCode}
+              onChange={(e) => setBCode(e.target.value)}
+              className="rounded-xl border border-stone-300 px-3 py-2 text-xs font-mono uppercase"
+            />
+            <input
+              type="text"
+              placeholder="Branch Name (e.g. Lucknow Branch)"
+              value={bName}
+              onChange={(e) => setBName(e.target.value)}
+              className="lg:col-span-2 rounded-xl border border-stone-300 px-3 py-2 text-xs"
+            />
+            <input
+              type="text"
+              placeholder="City (e.g. Lucknow)"
+              value={bCity}
+              onChange={(e) => setBCity(e.target.value)}
+              className="rounded-xl border border-stone-300 px-3 py-2 text-xs"
+            />
+            <input
+              type="text"
+              placeholder="GSTIN (Optional)"
+              value={bGstin}
+              onChange={(e) => setBGstin(e.target.value)}
+              className="rounded-xl border border-stone-300 px-3 py-2 text-xs font-mono uppercase"
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div className="flex flex-wrap gap-1.5">
+              {branches.map((b) => (
+                <span
+                  key={b.id}
+                  className="rounded-lg bg-[#F8F7F4] border border-[#E5E2DC] px-2 py-0.5 text-[11px] font-mono text-stone-700"
+                >
+                  {b.code} · {b.city}
+                </span>
+              ))}
+            </div>
+            <button
+              type="submit"
+              className="rounded-xl bg-[#18221D] px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800 cursor-pointer"
+            >
+              + Add Branch
+            </button>
+          </div>
+        </form>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
           <div className="border-b border-[#E5E2DC] px-4 py-3 text-xs font-bold text-stone-900">

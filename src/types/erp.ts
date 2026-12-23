@@ -1,4 +1,4 @@
-export type BranchCode = 'HO' | 'KNP' | 'GKP' | 'DEL' | 'BNS';
+export type BranchCode = string;
 
 export type UserRole = 'ho_admin' | 'branch_manager' | 'billing_operator' | 'accountant';
 

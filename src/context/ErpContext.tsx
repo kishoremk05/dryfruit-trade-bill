@@ -129,6 +129,7 @@ interface ErpContextValue extends PersistedState {
   }) => ActionResult;
   toggleUserPermission: (userId: string, key: keyof PermissionSet) => void;
   addHoStockInward: (params: { productId: string; quantityBoxes: number; notes?: string }) => ActionResult;
+  addBranch: (params: { code: string; name: string; city: string; gstin: string }) => Promise<ActionResult>;
   addProduct: (params: Omit<Product, 'id'>) => ActionResult;
   addCustomer: (params: Omit<Customer, 'id'>) => ActionResult;
   applyOverdueInterest: (billId: string) => ActionResult;
@@ -892,6 +893,66 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { ok: true, message: `Added +${quantityBoxes} boxes of ${prod.name} to Head Office.` };
   };
 
+  const addBranch: ErpContextValue['addBranch'] = async ({ code, name, city, gstin }) => {
+    const cleanCode = code.trim().toUpperCase();
+    const cleanName = name.trim();
+    const cleanCity = city.trim();
+    if (!cleanCode || !cleanName || !cleanCity) {
+      return { ok: false, message: 'Branch Code, Name, and City are required.' };
+    }
+    if (state.branches.some((b) => b.code.toUpperCase() === cleanCode)) {
+      return { ok: false, message: `Branch code ${cleanCode} already exists.` };
+    }
+
+    let id = `br-${cleanCode.toLowerCase()}-${Date.now()}`;
+    if (isSupabaseConfigured && supabase) {
+      const { data, error } = await supabase
+        .from('branches')
+        .insert({
+          code: cleanCode,
+          name: cleanName,
+          city: cleanCity,
+          gstin: gstin.trim().toUpperCase() || null,
+          is_head_office: false,
+        })
+        .select('id')
+        .single();
+      if (error) return { ok: false, message: error.message };
+      if (data?.id) id = data.id;
+    }
+
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      branches: [
+        ...prev.branches,
+        {
+          id,
+          code: cleanCode,
+          name: cleanName,
+          city: cleanCity,
+          gstin: gstin.trim().toUpperCase(),
+          isHeadOffice: false,
+        },
+      ],
+      auditLogs: [
+        {
+          id: `aud-${Date.now()}`,
+          tableName: 'branches',
+          recordId: id,
+          action: 'CREATE_BRANCH',
+          details: `Added new branch ${cleanCode} — ${cleanName} (${cleanCity})`,
+          performedBy: activeUser.name,
+          branchCode: activeBranch.code,
+          createdAt: now,
+        },
+        ...prev.auditLogs,
+      ],
+    }));
+
+    return { ok: true, message: `Branch ${cleanName} (${cleanCode}) added.` };
+  };
+
   const addProduct: ErpContextValue['addProduct'] = (params) => {
     if (!params.sku.trim() || !params.name.trim()) {
       return { ok: false, message: 'SKU and Product Name are required.' };
@@ -1085,6 +1146,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         recordPayment,
         toggleUserPermission,
         addHoStockInward,
+        addBranch,
         addProduct,
         addCustomer,
         applyOverdueInterest,
