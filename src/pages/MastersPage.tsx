@@ -1,0 +1,275 @@
+import React, { useState } from 'react';
+import { PackagePlus, UserPlus } from 'lucide-react';
+import { useErp } from '../context/ErpContext';
+
+export const MastersPage: React.FC = () => {
+  const { branches, products, customers, addProduct, addCustomer } = useErp();
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // Product form
+  const [sku, setSku] = useState('');
+  const [pName, setPName] = useState('');
+  const [grade, setGrade] = useState('A');
+  const [weight, setWeight] = useState(15);
+  const [rate, setRate] = useState(4000);
+
+  // Customer form
+  const [cBranchId, setCBranchId] = useState('br-gkp');
+  const [cName, setCName] = useState('');
+  const [cPhone, setCPhone] = useState('');
+  const [cGstin, setCGstin] = useState('');
+  const [cCity, setCCity] = useState('Gorakhpur');
+  const [cCreditDays, setCCreditDays] = useState(15);
+  const [cInterest, setCInterest] = useState(18);
+
+  const handleAddProduct = (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = addProduct({
+      sku: sku.trim().toUpperCase(),
+      name: pName.trim(),
+      grade,
+      weightPerBoxKg: weight,
+      hsnCode: '08062010',
+      gstRate: 5,
+      defaultRatePerBox: rate,
+    });
+    setFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) {
+      setSku('');
+      setPName('');
+    }
+  };
+
+  const handleAddCustomer = (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = addCustomer({
+      branchId: cBranchId,
+      name: cName.trim(),
+      phone: cPhone.trim(),
+      gstin: cGstin.trim().toUpperCase(),
+      city: cCity.trim(),
+      creditDays: cCreditDays,
+      interestRatePa: cInterest,
+      creditLimit: 500000,
+    });
+    setFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) {
+      setCName('');
+      setCPhone('');
+      setCGstin('');
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-semibold text-stone-900">
+          Master Data: Raisin SKUs & Customer Credit Profiles
+        </h2>
+        <p className="text-xs text-stone-500">
+          Manage dryfruit varieties, box weights, HSN/GST rates, and customer-specific credit days
+          and overdue interest rates.
+        </p>
+      </div>
+
+      {feedback && (
+        <div
+          className={`rounded-lg border px-4 py-2.5 text-sm font-medium ${
+            feedback.ok
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              : 'border-rose-200 bg-rose-50 text-rose-800'
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Add Product */}
+        <form
+          onSubmit={handleAddProduct}
+          className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs space-y-3"
+        >
+          <h3 className="text-sm font-semibold text-stone-900 flex items-center gap-2">
+            <PackagePlus className="w-4 h-4 text-amber-700" /> Add Raisin / Dryfruit SKU
+          </h3>
+          <div className="grid grid-cols-2 gap-3">
+            <input
+              type="text"
+              placeholder="SKU (e.g. KSM-ZAF-A)"
+              value={sku}
+              onChange={(e) => setSku(e.target.value)}
+              className="rounded-lg border border-stone-300 px-3 py-2 text-xs font-mono"
+            />
+            <input
+              type="text"
+              placeholder="Grade (e.g. A+)"
+              value={grade}
+              onChange={(e) => setGrade(e.target.value)}
+              className="rounded-lg border border-stone-300 px-3 py-2 text-xs"
+            />
+          </div>
+          <input
+            type="text"
+            placeholder="Product Name (e.g. Nashik Black Raisin)"
+            value={pName}
+            onChange={(e) => setPName(e.target.value)}
+            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-xs"
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] text-stone-500 mb-1">Box Weight (kg)</label>
+              <input
+                type="number"
+                value={weight}
+                onChange={(e) => setWeight(Number(e.target.value))}
+                className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] text-stone-500 mb-1">Default Rate / Box (₹)</label>
+              <input
+                type="number"
+                value={rate}
+                onChange={(e) => setRate(Number(e.target.value))}
+                className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-mono"
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            className="w-full rounded-lg bg-amber-700 py-2 text-xs font-medium text-white hover:bg-amber-800"
+          >
+            Add Product SKU
+          </button>
+        </form>
+
+        {/* Add Customer */}
+        <form
+          onSubmit={handleAddCustomer}
+          className="rounded-xl border border-stone-200 bg-white p-5 shadow-xs space-y-3"
+        >
+          <h3 className="text-sm font-semibold text-stone-900 flex items-center gap-2">
+            <UserPlus className="w-4 h-4 text-emerald-700" /> Add Customer & Credit Terms
+          </h3>
+          <div className="grid grid-cols-2 gap-3">
+            <select
+              value={cBranchId}
+              onChange={(e) => setCBranchId(e.target.value)}
+              className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs"
+            >
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.code} — {b.city}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              placeholder="City"
+              value={cCity}
+              onChange={(e) => setCCity(e.target.value)}
+              className="rounded-lg border border-stone-300 px-3 py-2 text-xs"
+            />
+          </div>
+          <input
+            type="text"
+            placeholder="Party / Firm Name"
+            value={cName}
+            onChange={(e) => setCName(e.target.value)}
+            className="w-full rounded-lg border border-stone-300 px-3 py-2 text-xs"
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <input
+              type="text"
+              placeholder="Phone"
+              value={cPhone}
+              onChange={(e) => setCPhone(e.target.value)}
+              className="rounded-lg border border-stone-300 px-3 py-2 text-xs font-mono"
+            />
+            <input
+              type="text"
+              placeholder="GSTIN (Optional)"
+              value={cGstin}
+              onChange={(e) => setCGstin(e.target.value)}
+              className="rounded-lg border border-stone-300 px-3 py-2 text-xs font-mono"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] text-stone-500 mb-1">Credit Days</label>
+              <input
+                type="number"
+                value={cCreditDays}
+                onChange={(e) => setCCreditDays(Number(e.target.value))}
+                className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] text-stone-500 mb-1">Overdue Interest (% p.a.)</label>
+              <input
+                type="number"
+                value={cInterest}
+                onChange={(e) => setCInterest(Number(e.target.value))}
+                className="w-full rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-mono"
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            className="w-full rounded-lg bg-emerald-700 py-2 text-xs font-medium text-white hover:bg-emerald-800"
+          >
+            Add Customer
+          </button>
+        </form>
+      </div>
+
+      {/* Tables */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="rounded-xl border border-stone-200 bg-white shadow-xs overflow-hidden">
+          <div className="border-b border-stone-200 px-4 py-3 text-xs font-semibold text-stone-900">
+            Active Raisin & Dryfruit SKUs ({products.length})
+          </div>
+          <div className="divide-y divide-stone-100">
+            {products.map((p) => (
+              <div key={p.id} className="px-4 py-2.5 flex items-center justify-between text-xs">
+                <div>
+                  <div className="font-medium text-stone-900">{p.name}</div>
+                  <div className="font-mono text-[11px] text-stone-500">
+                    {p.sku} · HSN {p.hsnCode} · {p.weightPerBoxKg}kg
+                  </div>
+                </div>
+                <div className="font-mono font-bold">₹{p.defaultRatePerBox.toLocaleString('en-IN')}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-stone-200 bg-white shadow-xs overflow-hidden">
+          <div className="border-b border-stone-200 px-4 py-3 text-xs font-semibold text-stone-900">
+            Registered Customers ({customers.length})
+          </div>
+          <div className="divide-y divide-stone-100">
+            {customers.map((c) => {
+              const br = branches.find((b) => b.id === c.branchId);
+              return (
+                <div key={c.id} className="px-4 py-2.5 flex items-center justify-between text-xs">
+                  <div>
+                    <div className="font-medium text-stone-900">{c.name}</div>
+                    <div className="text-[11px] text-stone-500">
+                      {br?.code} · {c.city} · {c.gstin || 'Unregistered'}
+                    </div>
+                  </div>
+                  <div className="text-right font-mono text-[11px]">
+                    <div className="font-semibold text-amber-800">{c.creditDays}d credit</div>
+                    <div className="text-stone-500">{c.interestRatePa}% p.a.</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

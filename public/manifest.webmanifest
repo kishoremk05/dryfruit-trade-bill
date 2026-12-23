@@ -1,0 +1,10 @@
+{
+  "name": "KishmishFlow — Dryfruit Trading & Billing ERP",
+  "short_name": "KishmishFlow",
+  "description": "Multi-branch dryfruit & raisin trading, offline-first small slips, GST billing, and dual ledger software.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fafaf9",
+  "theme_color": "#b45309",
+  "icons": []
+}
