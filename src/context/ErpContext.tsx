@@ -149,6 +149,46 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [offlineQueueCount, setOfflineQueueCount] = useState(0);
   const [supabaseUserEmail, setSupabaseUserEmail] = useState<string | null>(null);
+  const [authenticatedUser, setAuthenticatedUser] = useState<BranchUser | null>(null);
+
+  const syncProfileFromSupabase = useCallback(
+    async (userId: string, email: string) => {
+      if (!supabase) return;
+      const { data } = await supabase
+        .from('profiles')
+        .select('id, full_name, branch_id, role, permissions, is_active')
+        .eq('id', userId)
+        .single();
+
+      if (data) {
+        const br = state.branches.find((b) => b.id === data.branch_id);
+        const mappedBranch =
+          br ||
+          (data.role === 'ho_admin'
+            ? state.branches[0]
+            : state.branches.find((b) => b.code === 'GKP') || state.branches[0]);
+
+        setAuthenticatedUser({
+          id: data.id,
+          name: data.full_name,
+          email,
+          branchId: mappedBranch.id,
+          branchCode: mappedBranch.code,
+          role: data.role,
+          permissions: {
+            stock_transfer: Boolean(data.permissions?.stock_transfer),
+            small_slip: Boolean(data.permissions?.small_slip),
+            final_bill: Boolean(data.permissions?.final_bill),
+            payments: Boolean(data.permissions?.payments),
+            reports: Boolean(data.permissions?.reports),
+            admin: Boolean(data.permissions?.admin ?? data.role === 'ho_admin'),
+          },
+          active: data.is_active,
+        });
+      }
+    },
+    [state.branches]
+  );
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !supabaseUserEmail) return;
@@ -170,13 +210,25 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
     supabase.auth.getSession().then(({ data }) => {
-      setSupabaseUserEmail(data.session?.user?.email ?? null);
+      const user = data.session?.user;
+      setSupabaseUserEmail(user?.email ?? null);
+      if (user?.id && user.email) {
+        syncProfileFromSupabase(user.id, user.email);
+      } else {
+        setAuthenticatedUser(null);
+      }
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSupabaseUserEmail(session?.user?.email ?? null);
+      const user = session?.user;
+      setSupabaseUserEmail(user?.email ?? null);
+      if (user?.id && user.email) {
+        syncProfileFromSupabase(user.id, user.email);
+      } else {
+        setAuthenticatedUser(null);
+      }
     });
     return () => sub.subscription.unsubscribe();
-  }, []);
+  }, [syncProfileFromSupabase]);
 
   const isEffectiveOffline = isOfflineSimulated || !isBrowserOnline;
 
@@ -268,7 +320,10 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [isEffectiveOffline, syncOfflineQueue]);
 
-  const activeUser = state.users.find((u) => u.id === state.activeUserId) || state.users[0];
+  const activeUser =
+    authenticatedUser ||
+    state.users.find((u) => u.id === state.activeUserId) ||
+    state.users[0];
   const activeBranch =
     state.branches.find((b) => b.id === activeUser.branchId) || state.branches[0];
 

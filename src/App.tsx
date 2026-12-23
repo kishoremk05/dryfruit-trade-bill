@@ -10,6 +10,7 @@ import {
   LogOut,
   MapPin,
   Menu,
+  Monitor,
   Package,
   ReceiptText,
   RefreshCw,
@@ -23,6 +24,7 @@ import { BrandIcon } from './components/BrandIcon';
 import { ErpProvider, useErp } from './context/ErpContext';
 import type { PermissionSet } from './types/erp';
 
+const AdminMonitorPage = lazy(() => import('./pages/AdminMonitorPage').then((m) => ({ default: m.AdminMonitorPage })));
 const AdminRbacPage = lazy(() => import('./pages/AdminRbacPage').then((m) => ({ default: m.AdminRbacPage })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const DualLedgerPage = lazy(() => import('./pages/DualLedgerPage').then((m) => ({ default: m.DualLedgerPage })));
@@ -64,6 +66,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: 'System',
     items: [
+      { id: 'monitor', label: 'HO Monitor', icon: Monitor, perm: 'admin' },
       { id: 'masters', label: 'Masters', icon: Package, perm: null },
       { id: 'admin', label: 'RBAC & Audit', icon: ShieldCheck, perm: 'admin' },
     ],
@@ -239,17 +242,26 @@ const ErpShell: React.FC = () => {
                 </button>
               )}
 
-              <select
-                value={activeUser.id}
-                onChange={(e) => setActiveUserId(e.target.value)}
-                className="rounded-xl border border-[#E5E2DC] bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-stone-800 max-w-[190px] sm:max-w-none"
-              >
-                {users.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    [{u.branchCode}] {u.name}
-                  </option>
-                ))}
-              </select>
+              {supabaseConnected && supabaseUserEmail ? (
+                <div className="inline-flex items-center gap-2 rounded-xl border border-[#E5E2DC] bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-800">
+                  <span className="rounded bg-[#18221D] px-1.5 py-0.5 font-mono text-[10px] text-white">
+                    {activeUser.branchCode}
+                  </span>
+                  <span className="truncate max-w-[160px] sm:max-w-none">{activeUser.name}</span>
+                </div>
+              ) : (
+                <select
+                  value={activeUser.id}
+                  onChange={(e) => setActiveUserId(e.target.value)}
+                  className="rounded-xl border border-[#E5E2DC] bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-stone-800 max-w-[190px] sm:max-w-none"
+                >
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      [{u.branchCode}] {u.name}
+                    </option>
+                  ))}
+                </select>
+              )}
 
               {supabaseConnected && supabaseUserEmail ? (
                 <button
@@ -288,6 +300,7 @@ const ErpShell: React.FC = () => {
             {activeTab === 'ledgers' && <DualLedgerPage />}
             {activeTab === 'payments' && <PaymentsCreditPage />}
             {activeTab === 'reports' && <ReportsPage />}
+            {activeTab === 'monitor' && <AdminMonitorPage />}
             {activeTab === 'masters' && <MastersPage />}
             {activeTab === 'admin' && <AdminRbacPage />}
           </Suspense>
