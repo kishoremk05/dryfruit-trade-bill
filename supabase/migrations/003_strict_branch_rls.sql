@@ -67,6 +67,8 @@ CREATE POLICY "HO or branch read audit logs" ON public.audit_logs
   FOR SELECT TO authenticated
   USING (public.is_ho_admin() OR branch_id = public.get_my_branch_id());
 
+GRANT SELECT, INSERT ON public.branches TO authenticated;
+
 CREATE POLICY "HO admin insert branches" ON public.branches
   FOR INSERT TO authenticated
   WITH CHECK (public.is_ho_admin());
