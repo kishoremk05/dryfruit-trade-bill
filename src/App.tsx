@@ -71,18 +71,7 @@ const ErpShell: React.FC = () => {
               KF
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-sm font-bold text-stone-900">KishmishFlow ERP</h1>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                    supabaseConnected
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-stone-100 text-stone-600'
-                  }`}
-                >
-                  {supabaseConnected ? 'Supabase Live' : 'Demo Mode (Supabase Ready)'}
-                </span>
-              </div>
+              <h1 className="text-sm font-bold text-stone-900">KishmishFlow ERP</h1>
               <p className="text-[11px] text-stone-500">
                 HO · Kanpur · Gorakhpur · Delhi · Banaras
               </p>
