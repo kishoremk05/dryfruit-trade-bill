@@ -191,11 +191,48 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [state.branches]
   );
 
+  const hydrateBranchesFromSupabase = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) return;
+    const { data, error } = await supabase
+      .from('branches')
+      .select('id, code, name, city, gstin, is_head_office')
+      .order('created_at', { ascending: true });
+
+    if (error || !data || data.length === 0) return;
+
+    const codeToDemoId: Record<string, string> = {
+      HO: 'br-ho',
+      KNP: 'br-knp',
+      GKP: 'br-gkp',
+      DEL: 'br-del',
+      BNS: 'br-bns',
+    };
+
+    const mappedBranches: Branch[] = data.map((row) => ({
+      id: codeToDemoId[row.code] || row.id,
+      code: row.code,
+      name: row.name,
+      city: row.city,
+      gstin: row.gstin || '',
+      isHeadOffice: Boolean(row.is_head_office),
+    }));
+
+    setState((prev) => ({
+      ...prev,
+      branches: mappedBranches,
+    }));
+  }, []);
+
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !supabaseUserEmail) return;
 
+    hydrateBranchesFromSupabase();
+
     const channel = supabase
       .channel('erp-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'branches' }, () => {
+        hydrateBranchesFromSupabase();
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'branch_inventory' }, () => {
         // Triggered on live multi-branch stock updates
       })
@@ -206,7 +243,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => {
       supabase?.removeChannel(channel);
     };
-  }, [supabaseUserEmail]);
+  }, [supabaseUserEmail, hydrateBranchesFromSupabase]);
 
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
