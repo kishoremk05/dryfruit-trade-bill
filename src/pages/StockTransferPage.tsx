@@ -14,27 +14,34 @@ export const StockTransferPage: React.FC = () => {
     addHoStockInward,
   } = useErp();
 
-  const [inwardProductId, setInwardProductId] = useState(products[0].id);
+  const [inwardProductId, setInwardProductId] = useState('');
   const [inwardQty, setInwardQty] = useState(1000);
   const [inwardNotes, setInwardNotes] = useState('');
 
-  const [fromBranchId, setFromBranchId] = useState('br-ho');
-  const [toBranchId, setToBranchId] = useState('br-gkp');
-  const [productId, setProductId] = useState(products[0].id);
+  const [fromBranchId, setFromBranchId] = useState('');
+  const [toBranchId, setToBranchId] = useState('');
+  const [productId, setProductId] = useState('');
   const [quantityBoxes, setQuantityBoxes] = useState(500);
   const [notes, setNotes] = useState('');
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const effectiveFromId =
+    fromBranchId || branches.find((b) => b.isHeadOffice)?.id || branches[0]?.id || '';
+  const effectiveToId =
+    toBranchId || branches.find((b) => !b.isHeadOffice)?.id || branches[1]?.id || '';
+  const effectiveProductId = productId || products[0]?.id || '';
+  const effectiveInwardProductId = inwardProductId || products[0]?.id || '';
+
   const availableInSource =
-    inventory.find((i) => i.branchId === fromBranchId && i.productId === productId)
+    inventory.find((i) => i.branchId === effectiveFromId && i.productId === effectiveProductId)
       ?.quantityBoxes ?? 0;
 
-  const handleDispatch = (e: React.FormEvent) => {
+  const handleDispatch = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = dispatchStockTransfer({
-      fromBranchId,
-      toBranchId,
-      productId,
+    const res = await dispatchStockTransfer({
+      fromBranchId: effectiveFromId,
+      toBranchId: effectiveToId,
+      productId: effectiveProductId,
       quantityBoxes,
       notes,
     });
@@ -42,15 +49,15 @@ export const StockTransferPage: React.FC = () => {
     if (res.ok) setNotes('');
   };
 
-  const handleReceive = (transferId: string) => {
-    const res = receiveStockTransfer(transferId);
+  const handleReceive = async (transferId: string) => {
+    const res = await receiveStockTransfer(transferId);
     setFeedback({ ok: res.ok, text: res.message });
   };
 
-  const handleInward = (e: React.FormEvent) => {
+  const handleInward = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = addHoStockInward({
-      productId: inwardProductId,
+    const res = await addHoStockInward({
+      productId: effectiveInwardProductId,
       quantityBoxes: inwardQty,
       notes: inwardNotes,
     });
@@ -96,7 +103,7 @@ export const StockTransferPage: React.FC = () => {
           <div>
             <label className="block text-xs font-medium text-stone-600 mb-1">From Branch</label>
             <select
-              value={fromBranchId}
+              value={effectiveFromId}
               onChange={(e) => setFromBranchId(e.target.value)}
               className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
             >
@@ -111,7 +118,7 @@ export const StockTransferPage: React.FC = () => {
           <div>
             <label className="block text-xs font-medium text-stone-600 mb-1">To Branch</label>
             <select
-              value={toBranchId}
+              value={effectiveToId}
               onChange={(e) => setToBranchId(e.target.value)}
               className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
             >
@@ -128,7 +135,7 @@ export const StockTransferPage: React.FC = () => {
               Product (Available: <span className="font-mono font-bold">{availableInSource}</span> boxes)
             </label>
             <select
-              value={productId}
+              value={effectiveProductId}
               onChange={(e) => setProductId(e.target.value)}
               className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
             >
@@ -181,7 +188,7 @@ export const StockTransferPage: React.FC = () => {
           HO Stock Inward (Purchase):
         </div>
         <select
-          value={inwardProductId}
+          value={effectiveInwardProductId}
           onChange={(e) => setInwardProductId(e.target.value)}
           className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs"
         >

@@ -17,28 +17,32 @@ export const SmallSlipsPage: React.FC = () => {
   } = useErp();
 
   const [branchId, setBranchId] = useState(
-    activeBranch.isHeadOffice ? 'br-gkp' : activeBranch.id
+    activeBranch.isHeadOffice ? '' : activeBranch.id
   );
-  const [customerId, setCustomerId] = useState(
-    customers.find((c) => c.branchId === 'br-gkp')?.id || customers[0].id
-  );
-  const [productId, setProductId] = useState(products[0].id);
+  const [customerId, setCustomerId] = useState('');
+  const [productId, setProductId] = useState('');
   const [quantityBoxes, setQuantityBoxes] = useState(10);
-  const [ratePerBox, setRatePerBox] = useState(products[0].defaultRatePerBox);
+  const [ratePerBox, setRatePerBox] = useState<number | null>(null);
   const [saleType, setSaleType] = useState<'cash' | 'credit'>('credit');
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [previewSlip, setPreviewSlip] = useState<SmallSlip | null>(null);
 
+  const effectiveBranchId =
+    branchId || branches.find((b) => !b.isHeadOffice)?.id || branches[0]?.id || '';
+  const effectiveProductId = productId || products[0]?.id || '';
+  const activeProduct = products.find((p) => p.id === effectiveProductId);
+  const effectiveRate = ratePerBox ?? activeProduct?.defaultRatePerBox ?? 0;
+
   const selectedStock =
-    inventory.find((i) => i.branchId === branchId && i.productId === productId)
+    inventory.find((i) => i.branchId === effectiveBranchId && i.productId === effectiveProductId)
       ?.quantityBoxes ?? 0;
 
-  const branchCustomers = customers.filter((c) => c.branchId === branchId);
+  const branchCustomers = customers.filter((c) => c.branchId === effectiveBranchId);
   const effectiveCustomerId = branchCustomers.some((c) => c.id === customerId)
     ? customerId
-    : branchCustomers[0]?.id || customers[0].id;
+    : branchCustomers[0]?.id || customers[0]?.id || '';
 
   const handleProductChange = (newProdId: string) => {
     setProductId(newProdId);
@@ -49,19 +53,19 @@ export const SmallSlipsPage: React.FC = () => {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await createSmallSlip({
-      branchId,
+      branchId: effectiveBranchId,
       customerId: effectiveCustomerId,
-      productId,
+      productId: effectiveProductId,
       quantityBoxes,
-      ratePerBox,
+      ratePerBox: effectiveRate,
       saleType,
     });
     setFeedback({ ok: res.ok, text: res.message });
   };
 
-  const handleCancelSubmit = () => {
+  const handleCancelSubmit = async () => {
     if (!cancelTargetId) return;
-    const res = cancelSmallSlip(cancelTargetId, cancelReason);
+    const res = await cancelSmallSlip(cancelTargetId, cancelReason);
     setFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
       setCancelTargetId(null);
@@ -121,7 +125,7 @@ export const SmallSlipsPage: React.FC = () => {
           <div>
             <label className="block text-xs font-medium text-stone-600 mb-1">Branch</label>
             <select
-              value={branchId}
+              value={effectiveBranchId}
               onChange={(e) => setBranchId(e.target.value)}
               className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
             >
@@ -151,7 +155,7 @@ export const SmallSlipsPage: React.FC = () => {
           <div className="md:col-span-2">
             <label className="block text-xs font-medium text-stone-600 mb-1">Raisin / Dryfruit</label>
             <select
-              value={productId}
+              value={effectiveProductId}
               onChange={(e) => handleProductChange(e.target.value)}
               className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
             >
@@ -192,7 +196,7 @@ export const SmallSlipsPage: React.FC = () => {
             <input
               type="number"
               min={1}
-              value={ratePerBox}
+              value={effectiveRate}
               onChange={(e) => setRatePerBox(Number(e.target.value))}
               className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm font-mono"
             />
@@ -200,7 +204,7 @@ export const SmallSlipsPage: React.FC = () => {
           <div className="rounded-lg bg-stone-50 border border-stone-200 px-3 py-2">
             <div className="text-[11px] text-stone-500">Slip Amount</div>
             <div className="font-mono text-base font-bold text-stone-900">
-              ₹{(quantityBoxes * ratePerBox).toLocaleString('en-IN')}
+              ₹{(quantityBoxes * effectiveRate).toLocaleString('en-IN')}
             </div>
           </div>
           <button

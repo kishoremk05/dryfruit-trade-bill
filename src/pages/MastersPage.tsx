@@ -3,7 +3,17 @@ import { Building2, PackagePlus, UserPlus } from 'lucide-react';
 import { useErp } from '../context/ErpContext';
 
 export const MastersPage: React.FC = () => {
-  const { branches, products, customers, activeUser, addBranch, addProduct, addCustomer } = useErp();
+  const {
+    branches,
+    products,
+    customers,
+    activeUser,
+    addBranch,
+    addProduct,
+    updateProduct,
+    addCustomer,
+    updateCustomer,
+  } = useErp();
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Branch form (Admin)
@@ -18,15 +28,19 @@ export const MastersPage: React.FC = () => {
   const [grade, setGrade] = useState('A');
   const [weight, setWeight] = useState(15);
   const [rate, setRate] = useState(4000);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
 
   // Customer form
-  const [cBranchId, setCBranchId] = useState('br-gkp');
+  const [cBranchId, setCBranchId] = useState('');
   const [cName, setCName] = useState('');
   const [cPhone, setCPhone] = useState('');
   const [cGstin, setCGstin] = useState('');
   const [cCity, setCCity] = useState('Gorakhpur');
   const [cCreditDays, setCCreditDays] = useState(15);
   const [cInterest, setCInterest] = useState(18);
+  const [editingCustomerId, setEditingCustomerId] = useState<string | null>(null);
+
+  const effectiveCBranchId = cBranchId || branches.find((b) => !b.isHeadOffice)?.id || branches[0]?.id || '';
 
   const handleAddBranch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,38 +59,56 @@ export const MastersPage: React.FC = () => {
     }
   };
 
-  const handleAddProduct = (e: React.FormEvent) => {
+  const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = addProduct({
-      sku: sku.trim().toUpperCase(),
-      name: pName.trim(),
-      grade,
-      weightPerBoxKg: weight,
-      hsnCode: '08062010',
-      gstRate: 5,
-      defaultRatePerBox: rate,
-    });
+    const res = editingProductId
+      ? await updateProduct(editingProductId, {
+          name: pName.trim(),
+          grade,
+          weightPerBoxKg: weight,
+          defaultRatePerBox: rate,
+        })
+      : await addProduct({
+          sku: sku.trim().toUpperCase(),
+          name: pName.trim(),
+          grade,
+          weightPerBoxKg: weight,
+          hsnCode: '08062010',
+          gstRate: 5,
+          defaultRatePerBox: rate,
+        });
     setFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
+      setEditingProductId(null);
       setSku('');
       setPName('');
     }
   };
 
-  const handleAddCustomer = (e: React.FormEvent) => {
+  const handleAddCustomer = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = addCustomer({
-      branchId: cBranchId,
-      name: cName.trim(),
-      phone: cPhone.trim(),
-      gstin: cGstin.trim().toUpperCase(),
-      city: cCity.trim(),
-      creditDays: cCreditDays,
-      interestRatePa: cInterest,
-      creditLimit: 500000,
-    });
+    const res = editingCustomerId
+      ? await updateCustomer(editingCustomerId, {
+          name: cName.trim(),
+          phone: cPhone.trim(),
+          gstin: cGstin.trim().toUpperCase(),
+          city: cCity.trim(),
+          creditDays: cCreditDays,
+          interestRatePa: cInterest,
+        })
+      : await addCustomer({
+          branchId: effectiveCBranchId,
+          name: cName.trim(),
+          phone: cPhone.trim(),
+          gstin: cGstin.trim().toUpperCase(),
+          city: cCity.trim(),
+          creditDays: cCreditDays,
+          interestRatePa: cInterest,
+          creditLimit: 500000,
+        });
     setFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
+      setEditingCustomerId(null);
       setCName('');
       setCPhone('');
       setCGstin('');
@@ -228,7 +260,7 @@ export const MastersPage: React.FC = () => {
             type="submit"
             className="w-full rounded-lg bg-amber-700 py-2 text-xs font-medium text-white hover:bg-amber-800"
           >
-            Add Product SKU
+            {editingProductId ? 'Update Product SKU' : 'Add Product SKU'}
           </button>
         </form>
 
@@ -242,7 +274,7 @@ export const MastersPage: React.FC = () => {
           </h3>
           <div className="grid grid-cols-2 gap-3">
             <select
-              value={cBranchId}
+              value={effectiveCBranchId}
               onChange={(e) => setCBranchId(e.target.value)}
               className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs"
             >
@@ -307,7 +339,7 @@ export const MastersPage: React.FC = () => {
             type="submit"
             className="w-full rounded-lg bg-emerald-700 py-2 text-xs font-medium text-white hover:bg-emerald-800"
           >
-            Add Customer
+            {editingCustomerId ? 'Update Customer' : 'Add Customer'}
           </button>
         </form>
       </div>
@@ -392,7 +424,23 @@ export const MastersPage: React.FC = () => {
                     {p.sku} · HSN {p.hsnCode} · {p.weightPerBoxKg}kg
                   </div>
                 </div>
-                <div className="font-mono font-bold">₹{p.defaultRatePerBox.toLocaleString('en-IN')}</div>
+                <div className="flex items-center gap-3">
+                  <div className="font-mono font-bold">₹{p.defaultRatePerBox.toLocaleString('en-IN')}</div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingProductId(p.id);
+                      setSku(p.sku);
+                      setPName(p.name);
+                      setGrade(p.grade);
+                      setWeight(p.weightPerBoxKg);
+                      setRate(p.defaultRatePerBox);
+                    }}
+                    className="text-[11px] font-semibold text-[#C26A1B] hover:underline"
+                  >
+                    Edit
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -413,9 +461,27 @@ export const MastersPage: React.FC = () => {
                       {br?.code} · {c.city} · {c.gstin || 'Unregistered'}
                     </div>
                   </div>
-                  <div className="text-right font-mono text-[11px]">
-                    <div className="font-semibold text-amber-800">{c.creditDays}d credit</div>
-                    <div className="text-stone-500">{c.interestRatePa}% p.a.</div>
+                  <div className="flex items-center gap-3">
+                    <div className="text-right font-mono text-[11px]">
+                      <div className="font-semibold text-amber-800">{c.creditDays}d credit</div>
+                      <div className="text-stone-500">{c.interestRatePa}% p.a.</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingCustomerId(c.id);
+                        setCBranchId(c.branchId);
+                        setCName(c.name);
+                        setCPhone(c.phone);
+                        setCGstin(c.gstin);
+                        setCCity(c.city);
+                        setCCreditDays(c.creditDays);
+                        setCInterest(c.interestRatePa);
+                      }}
+                      className="text-[11px] font-semibold text-emerald-700 hover:underline"
+                    >
+                      Edit
+                    </button>
                   </div>
                 </div>
               );

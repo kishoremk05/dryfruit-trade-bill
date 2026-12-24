@@ -20,11 +20,11 @@ export const PaymentsCreditPage: React.FC = () => {
 
   const todayMs = Date.now();
 
-  const handlePay = (e: React.FormEvent) => {
+  const handlePay = async (e: React.FormEvent) => {
     e.preventDefault();
     const targetId = selectedBillId || unpaidBills[0]?.id;
     if (!targetId) return;
-    const res = recordPayment({ billId: targetId, paymentMode, amount, referenceNo });
+    const res = await recordPayment({ billId: targetId, paymentMode, amount, referenceNo });
     setFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
       setAmount(0);
@@ -206,8 +206,8 @@ export const PaymentsCreditPage: React.FC = () => {
                     <td className="px-4 py-3 text-right">
                       {interest > 0 ? (
                         <button
-                          onClick={() => {
-                            const res = applyOverdueInterest(b.id);
+                          onClick={async () => {
+                            const res = await applyOverdueInterest(b.id);
                             setFeedback({ ok: res.ok, text: res.message });
                           }}
                           className="rounded bg-rose-50 border border-rose-200 px-2 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100"

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   ArrowRightLeft,
   BarChart3,
@@ -86,11 +86,23 @@ const ErpShell: React.FC = () => {
     syncOfflineQueue,
     supabaseConnected,
     supabaseUserEmail,
+    isLoadingData,
     signOutSupabase,
     resetDemoData,
   } = useErp();
 
   const [activeTab, setActiveTab] = useState<string>('dashboard');
+
+  useEffect(() => {
+    if (supabaseConnected && !supabaseUserEmail) {
+      setActiveTab('dashboard');
+      return;
+    }
+    const currentItem = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.id === activeTab);
+    if (currentItem?.perm && !activeUser.permissions[currentItem.perm]) {
+      setActiveTab('dashboard');
+    }
+  }, [supabaseConnected, supabaseUserEmail, activeTab, activeUser.permissions]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   if (supabaseConnected && !supabaseUserEmail) {
@@ -286,13 +298,18 @@ const ErpShell: React.FC = () => {
         </header>
 
         <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 py-6">
-          <Suspense
-            fallback={
-              <div className="py-16 text-center text-xs font-medium text-stone-500">
-                Loading module...
-              </div>
-            }
-          >
+          {isLoadingData ? (
+            <div className="py-16 text-center text-xs font-medium text-stone-500">
+              Syncing live branch data...
+            </div>
+          ) : (
+            <Suspense
+              fallback={
+                <div className="py-16 text-center text-xs font-medium text-stone-500">
+                  Loading module...
+                </div>
+              }
+            >
             {activeTab === 'dashboard' && <DashboardPage onNavigate={setActiveTab} />}
             {activeTab === 'transfers' && <StockTransferPage />}
             {activeTab === 'slips' && <SmallSlipsPage />}
@@ -303,7 +320,8 @@ const ErpShell: React.FC = () => {
             {activeTab === 'monitor' && <AdminMonitorPage />}
             {activeTab === 'masters' && <MastersPage />}
             {activeTab === 'admin' && <AdminRbacPage />}
-          </Suspense>
+            </Suspense>
+          )}
         </main>
       </div>
     </div>

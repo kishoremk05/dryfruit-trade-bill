@@ -27,9 +27,9 @@ export const FinalBillingPage: React.FC = () => {
   const gst = billType === 'tax_invoice' ? Math.round(subtotal * 0.05) : 0;
   const grandTotal = subtotal + gst;
 
-  const handleConvert = (e: React.FormEvent) => {
+  const handleConvert = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = convertSlipsToFinalBill({
+    const res = await convertSlipsToFinalBill({
       slipIds: selectedIds,
       billType,
       paymentMode: payAmount > 0 ? paymentMode : undefined,
