@@ -56,7 +56,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               Live Operations Desk
             </div>
             <h2 className="mt-1.5 text-base font-bold text-stone-900 tracking-tight">
-              Multi-Branch Raisin Inventory & Billing
+              {isHO
+                ? 'Multi-Branch Raisin Inventory & Billing'
+                : `${activeBranch.name} — Live Inventory & Billing`}
             </h2>
             <p className="text-xs text-stone-600 mt-0.5">
               {pendingTransfers.length > 0
@@ -65,19 +67,23 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => onNavigate('transfers')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#C26A1B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#A85814] transition cursor-pointer shadow-xs"
-            >
-              Stock Transfers ({pendingTransfers.length})
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-            <button
-              onClick={() => onNavigate('slips')}
-              className="rounded-xl border border-[#E5E2DC] bg-white px-3.5 py-2 text-xs font-semibold text-stone-800 hover:bg-stone-50 transition cursor-pointer"
-            >
-              New Small Slip
-            </button>
+            {activeUser.permissions.stock_transfer && (
+              <button
+                onClick={() => onNavigate('transfers')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#C26A1B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#A85814] transition cursor-pointer shadow-xs"
+              >
+                {isHO ? `Stock Transfers (${pendingTransfers.length})` : `Incoming Stock (${pendingTransfers.length})`}
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+            {activeUser.permissions.small_slip && (
+              <button
+                onClick={() => onNavigate('slips')}
+                className="rounded-xl border border-[#E5E2DC] bg-white px-3.5 py-2 text-xs font-semibold text-stone-800 hover:bg-stone-50 transition cursor-pointer"
+              >
+                New Small Slip
+              </button>
+            )}
             <button
               onClick={() => onNavigate('billing')}
               className="rounded-xl border border-[#E5E2DC] bg-white px-3.5 py-2 text-xs font-semibold text-stone-800 hover:bg-stone-50 transition cursor-pointer"
@@ -94,59 +100,61 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* Branch Pulse Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {branches.map((b) => {
-          const brBoxes = getBranchTotal(b.id);
-          const pct = totalBoxes > 0 ? Math.round((brBoxes / totalBoxes) * 100) : 0;
-          const isCurrent = b.id === activeBranch.id;
-          return (
-            <div
-              key={b.id}
-              className={`rounded-2xl border p-3.5 transition ${
-                isCurrent
-                  ? 'border-[#C26A1B] bg-white shadow-sm ring-1 ring-[#C26A1B]/20'
-                  : 'border-[#E5E2DC] bg-white'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-stone-900">
-                  <MapPin className={`w-3 h-3 ${isCurrent ? 'text-[#C26A1B]' : 'text-stone-400'}`} />
-                  {b.code}
-                </span>
-                <span className="text-[10px] font-mono text-stone-500">{pct}%</span>
+      {/* Branch Pulse Strip (HO Admin only) */}
+      {isHO && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          {branches.map((b) => {
+            const brBoxes = getBranchTotal(b.id);
+            const pct = totalBoxes > 0 ? Math.round((brBoxes / totalBoxes) * 100) : 0;
+            const isCurrent = b.id === activeBranch.id;
+            return (
+              <div
+                key={b.id}
+                className={`rounded-2xl border p-3.5 transition ${
+                  isCurrent
+                    ? 'border-[#C26A1B] bg-white shadow-sm ring-1 ring-[#C26A1B]/20'
+                    : 'border-[#E5E2DC] bg-white'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-stone-900">
+                    <MapPin className={`w-3 h-3 ${isCurrent ? 'text-[#C26A1B]' : 'text-stone-400'}`} />
+                    {b.code}
+                  </span>
+                  <span className="text-[10px] font-mono text-stone-500">{pct}%</span>
+                </div>
+                <div className="text-[11px] text-stone-500 truncate mt-0.5">{b.city}</div>
+                <div className="mt-2 font-mono text-lg font-bold text-stone-900 tabular-nums">
+                  {brBoxes.toLocaleString('en-IN')}
+                  <span className="text-[10px] font-sans font-normal text-stone-400 ml-1">boxes</span>
+                </div>
+                <div className="mt-2 h-1.5 w-full rounded-full bg-stone-100 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full ${isCurrent ? 'bg-[#C26A1B]' : 'bg-[#18221D]/70'}`}
+                    style={{ width: `${Math.max(pct, brBoxes > 0 ? 6 : 0)}%` }}
+                  />
+                </div>
               </div>
-              <div className="text-[11px] text-stone-500 truncate mt-0.5">{b.city}</div>
-              <div className="mt-2 font-mono text-lg font-bold text-stone-900 tabular-nums">
-                {brBoxes.toLocaleString('en-IN')}
-                <span className="text-[10px] font-sans font-normal text-stone-400 ml-1">boxes</span>
-              </div>
-              <div className="mt-2 h-1.5 w-full rounded-full bg-stone-100 overflow-hidden">
-                <div
-                  className={`h-full rounded-full ${isCurrent ? 'bg-[#C26A1B]' : 'bg-[#18221D]/70'}`}
-                  style={{ width: `${Math.max(pct, brBoxes > 0 ? 6 : 0)}%` }}
-                />
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-[#E5E2DC] bg-white p-4 shadow-[0_1px_2px_rgba(24,34,29,0.04)]">
           <div className="flex items-center justify-between text-stone-500 text-xs font-medium">
-            <span>Total Network Stock</span>
+            <span>{isHO ? 'Total Network Stock' : `${activeBranch.code} Live Stock`}</span>
             <span className="rounded-lg bg-emerald-50 p-1.5 text-emerald-700">
               <Boxes className="w-4 h-4" />
             </span>
           </div>
           <div className="mt-2 font-mono text-2xl font-bold text-stone-900 tabular-nums">
-            {totalBoxes.toLocaleString('en-IN')}
+            {(isHO ? totalBoxes : getBranchTotal(activeBranch.id)).toLocaleString('en-IN')}
             <span className="text-xs font-sans font-normal text-stone-500 ml-1">boxes</span>
           </div>
           <p className="mt-1 text-xs text-stone-500">
-            Across {branches.length} active location(s)
+            {isHO ? `Across ${branches.length} active location(s)` : `At ${activeBranch.name}`}
           </p>
         </div>
 
@@ -228,19 +236,20 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             <thead className="bg-[#F8F7F4] text-[11px] uppercase tracking-wider text-stone-500 border-b border-[#E5E2DC]">
               <tr>
                 <th className="px-5 py-3 font-semibold">Raisin / Dryfruit SKU</th>
-                {branches.map((b) => (
+                {(isHO ? branches : [activeBranch]).map((b) => (
                   <th key={b.id} className="px-4 py-3 font-semibold text-right">
                     <span className={b.id === activeBranch.id ? 'text-[#C26A1B] font-bold' : ''}>
                       {b.code} ({b.city})
                     </span>
                   </th>
                 ))}
-                <th className="px-5 py-3 font-semibold text-right">Total</th>
+                {isHO && <th className="px-5 py-3 font-semibold text-right">Total</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
               {products.map((p) => {
-                const rowTotal = branches.reduce((sum, b) => sum + getQty(b.id, p.id), 0);
+                const visibleCols = isHO ? branches : [activeBranch];
+                const rowTotal = visibleCols.reduce((sum, b) => sum + getQty(b.id, p.id), 0);
                 return (
                   <tr key={p.id} className="hover:bg-[#F8F7F4]/60 transition-colors">
                     <td className="px-5 py-3.5">
@@ -249,7 +258,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                         {p.sku} · {p.weightPerBoxKg} kg/box · ₹{p.defaultRatePerBox.toLocaleString('en-IN')}
                       </div>
                     </td>
-                    {branches.map((b) => {
+                    {visibleCols.map((b) => {
                       const qty = getQty(b.id, p.id);
                       return (
                         <td key={b.id} className="px-4 py-3.5 text-right font-mono tabular-nums">
@@ -267,9 +276,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                         </td>
                       );
                     })}
-                    <td className="px-5 py-3.5 text-right font-mono font-bold text-stone-900 tabular-nums">
-                      {rowTotal.toLocaleString('en-IN')}
-                    </td>
+                    {isHO && (
+                      <td className="px-5 py-3.5 text-right font-mono font-bold text-stone-900 tabular-nums">
+                        {rowTotal.toLocaleString('en-IN')}
+                      </td>
+                    )}
                   </tr>
                 );
               })}
