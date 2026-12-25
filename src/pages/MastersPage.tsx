@@ -42,6 +42,14 @@ export const MastersPage: React.FC = () => {
 
   const effectiveCBranchId = cBranchId || branches.find((b) => !b.isHeadOffice)?.id || branches[0]?.id || '';
 
+  if (!activeUser.permissions.admin) {
+    return (
+      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm font-medium text-rose-800">
+        Access restricted: Only Head Office Administrators can manage branches, product SKUs, and customer masters.
+      </div>
+    );
+  }
+
   const handleAddBranch = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await addBranch({

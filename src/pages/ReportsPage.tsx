@@ -41,6 +41,59 @@ export const ReportsPage: React.FC = () => {
           rows.push([s.slipNo, b?.code || '', c?.name || '', String(s.quantityBoxes), String(s.totalAmount)]);
         });
       downloadCsv('pending-slips-report.csv', rows);
+    } else if (reportTab === 'cash' || reportTab === 'bank') {
+      const rows = [['Payment No', 'Branch', 'Customer', 'Mode', 'Reference', 'Amount', 'Date']];
+      payments
+        .filter(
+          (p) =>
+            (reportTab === 'cash' ? p.paymentMode === 'cash' : p.paymentMode !== 'cash') &&
+            (branchFilter === 'all' || p.branchId === branchFilter)
+        )
+        .forEach((p) => {
+          const br = branches.find((x) => x.id === p.branchId);
+          const c = customers.find((x) => x.id === p.customerId);
+          rows.push([
+            p.paymentNo,
+            br?.code || '',
+            c?.name || '',
+            p.paymentMode,
+            p.referenceNo || '',
+            String(p.amount),
+            p.receivedAt.slice(0, 10),
+          ]);
+        });
+      downloadCsv(`${reportTab}-report.csv`, rows);
+    } else if (reportTab === 'daily') {
+      const rows = [['Date', 'Type', 'Ref No', 'Branch', 'Customer', 'Amount']];
+      bills
+        .filter((b) => branchFilter === 'all' || b.branchId === branchFilter)
+        .forEach((b) => {
+          const br = branches.find((x) => x.id === b.branchId);
+          const c = customers.find((x) => x.id === b.customerId);
+          rows.push([
+            b.createdAt.slice(0, 10),
+            b.billType,
+            b.billNo,
+            br?.code || '',
+            c?.name || '',
+            String(b.totalAmount),
+          ]);
+        });
+      payments
+        .filter((p) => branchFilter === 'all' || p.branchId === branchFilter)
+        .forEach((p) => {
+          const br = branches.find((x) => x.id === p.branchId);
+          const c = customers.find((x) => x.id === p.customerId);
+          rows.push([
+            p.receivedAt.slice(0, 10),
+            `payment (${p.paymentMode})`,
+            p.paymentNo,
+            br?.code || '',
+            c?.name || '',
+            String(p.amount),
+          ]);
+        });
+      downloadCsv('daily-report.csv', rows);
     } else {
       const rows = [['Bill No', 'Branch', 'Customer', 'Total', 'Paid', 'Status']];
       bills

@@ -197,6 +197,7 @@ export const FinalBillingPage: React.FC = () => {
               <input
                 type="number"
                 min={0}
+                step="0.01"
                 max={grandTotal}
                 value={payAmount}
                 onChange={(e) => setPayAmount(Number(e.target.value))}

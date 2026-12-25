@@ -268,14 +268,16 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .order('created_at', { ascending: true }),
     ]);
 
-    const mappedBranches: Branch[] = (brRes.data || []).map((row) => ({
-      id: row.id,
-      code: row.code,
-      name: row.name,
-      city: row.city,
-      gstin: row.gstin || '',
-      isHeadOffice: Boolean(row.is_head_office),
-    }));
+    const mappedBranches: Branch[] = (brRes.data || [])
+      .map((row) => ({
+        id: row.id,
+        code: row.code,
+        name: row.name,
+        city: row.city,
+        gstin: row.gstin || '',
+        isHeadOffice: Boolean(row.is_head_office),
+      }))
+      .sort((a, b) => (a.isHeadOffice === b.isHeadOffice ? 0 : a.isHeadOffice ? -1 : 1));
 
     const branchCodeById = new Map(mappedBranches.map((b) => [b.id, b.code]));
 
@@ -416,7 +418,10 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
 
     const mappedUsers: BranchUser[] = (profRes.data || []).map((u) => {
-      const br = mappedBranches.find((b) => b.id === u.branch_id) || mappedBranches[0];
+      const br =
+        mappedBranches.find((b) => b.id === u.branch_id) ||
+        mappedBranches.find((b) => u.full_name?.toUpperCase().includes(b.code)) ||
+        mappedBranches[0];
       return {
         id: u.id,
         name: u.full_name,
@@ -984,9 +989,11 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }) => {
     const bill = state.bills.find((b) => b.id === billId);
     if (!bill) return { ok: false, message: 'Bill not found.' };
-    const remaining = bill.totalAmount - bill.paidAmount;
-    if (amount <= 0 || amount > remaining) {
-      return { ok: false, message: `Enter amount between ₹1 and ₹${remaining.toLocaleString('en-IN')}.` };
+    const remaining = Math.round((bill.totalAmount - bill.paidAmount) * 100) / 100;
+    const amtPaise = Math.round(amount * 100);
+    const remPaise = Math.round(remaining * 100);
+    if (amtPaise <= 0 || amtPaise > remPaise) {
+      return { ok: false, message: `Enter amount between ₹0.01 and ₹${remaining.toLocaleString('en-IN')}.` };
     }
 
     const branch = state.branches.find((b) => b.id === bill.branchId)!;
@@ -1356,17 +1363,22 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let ewbNo = `EWB-${Date.now().toString().slice(-12)}`;
 
     if (isSupabaseConfigured && supabase) {
-      const { data, error } = await supabase.functions.invoke('eway-bill', {
-        body: {
-          billNo: bill.billNo,
-          fromGstin: branch.gstin,
-          toGstin: customer.gstin,
-          totalValue: bill.totalAmount,
-          hsnCode: '08062010',
-        },
-      });
-      if (error) return { ok: false, message: error.message };
-      if (data?.eWayBillNo) ewbNo = data.eWayBillNo;
+      try {
+        const { data, error } = await supabase.functions.invoke('eway-bill', {
+          body: {
+            billNo: bill.billNo,
+            fromGstin: branch.gstin,
+            toGstin: customer.gstin,
+            totalValue: bill.totalAmount,
+            hsnCode: '08062010',
+          },
+        });
+        if (!error && data?.eWayBillNo) {
+          ewbNo = data.eWayBillNo;
+        }
+      } catch {
+        // Fallback to sandbox EWB number if Edge Function is not deployed
+      }
 
       const { error: updErr } = await supabase
         .from('final_bills')

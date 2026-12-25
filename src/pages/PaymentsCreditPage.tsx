@@ -84,7 +84,26 @@ export const PaymentsCreditPage: React.FC = () => {
           onSubmit={handlePay}
           className="rounded-2xl border border-[#E5E2DC] bg-white p-4 shadow-[0_1px_2px_rgba(24,34,29,0.04)] space-y-2.5"
         >
-          <div className="text-xs font-semibold text-stone-900">Record Bill Settlement</div>
+          <div className="flex items-center justify-between">
+            <div className="text-xs font-semibold text-stone-900">Record Bill Settlement</div>
+            {unpaidBills.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const target =
+                    unpaidBills.find((b) => b.id === (selectedBillId || unpaidBills[0]?.id)) ||
+                    unpaidBills[0];
+                  if (target) {
+                    const bal = Math.round((target.totalAmount - target.paidAmount) * 100) / 100;
+                    setAmount(bal);
+                  }
+                }}
+                className="text-[11px] font-semibold text-[#C26A1B] hover:underline cursor-pointer"
+              >
+                Pay Full Balance
+              </button>
+            )}
+          </div>
           <select
             value={selectedBillId || unpaidBills[0]?.id || ''}
             onChange={(e) => setSelectedBillId(e.target.value)}
@@ -113,7 +132,8 @@ export const PaymentsCreditPage: React.FC = () => {
             </select>
             <input
               type="number"
-              min={1}
+              min={0.01}
+              step="0.01"
               placeholder="Amount ₹"
               value={amount || ''}
               onChange={(e) => setAmount(Number(e.target.value))}

@@ -67,7 +67,7 @@ const NAV_GROUPS: NavGroup[] = [
     title: 'System',
     items: [
       { id: 'monitor', label: 'HO Monitor', icon: Monitor, perm: 'admin' },
-      { id: 'masters', label: 'New Branch', icon: Building2, perm: null },
+      { id: 'masters', label: 'New Branch', icon: Building2, perm: 'admin' },
       { id: 'admin', label: 'RBAC & Audit', icon: ShieldCheck, perm: 'admin' },
     ],
   },
