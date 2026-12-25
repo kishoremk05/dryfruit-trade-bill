@@ -9,10 +9,13 @@ export const StockTransferPage: React.FC = () => {
     inventory,
     transfers,
     activeBranch,
+    activeUser,
     dispatchStockTransfer,
     receiveStockTransfer,
     addHoStockInward,
   } = useErp();
+
+  const isHoAdmin = activeUser.role === 'ho_admin';
 
   const [inwardProductId, setInwardProductId] = useState('');
   const [inwardQty, setInwardQty] = useState(1000);
@@ -89,11 +92,13 @@ export const StockTransferPage: React.FC = () => {
         </div>
       )}
 
-      {/* Dispatch Form */}
-      <form
-        onSubmit={handleDispatch}
-        className="rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-[0_1px_2px_rgba(24,34,29,0.04)] space-y-4"
-      >
+      {isHoAdmin && (
+        <>
+          {/* Dispatch Form (HO Admin Only) */}
+          <form
+            onSubmit={handleDispatch}
+            className="rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-[0_1px_2px_rgba(24,34,29,0.04)] space-y-4"
+          >
         <h3 className="text-sm font-bold text-stone-900 flex items-center gap-2">
           <Send className="w-4 h-4 text-[#C26A1B]" />
           New Stock Dispatch
@@ -221,6 +226,8 @@ export const StockTransferPage: React.FC = () => {
           + Add to HO Stock
         </button>
       </form>
+        </>
+      )}
 
       {/* Transfer List */}
       <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">

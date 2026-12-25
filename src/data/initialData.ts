@@ -46,7 +46,7 @@ export const INITIAL_USERS: BranchUser[] = [
     branchId: 'br-gkp',
     branchCode: 'GKP',
     role: 'branch_manager',
-    permissions: { stock_transfer: true, small_slip: true, final_bill: true, payments: true, reports: true, admin: false },
+    permissions: { stock_transfer: true, small_slip: true, final_bill: true, payments: true, reports: false, admin: false },
     active: true,
   },
   {
@@ -66,7 +66,7 @@ export const INITIAL_USERS: BranchUser[] = [
     branchId: 'br-del',
     branchCode: 'DEL',
     role: 'branch_manager',
-    permissions: { stock_transfer: true, small_slip: true, final_bill: true, payments: true, reports: true, admin: false },
+    permissions: { stock_transfer: true, small_slip: true, final_bill: true, payments: true, reports: false, admin: false },
     active: true,
   },
   {
