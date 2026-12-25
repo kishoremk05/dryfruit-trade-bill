@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CloudOff, Eye, Printer, ReceiptText, XCircle } from 'lucide-react';
+import { CloudOff, Eye, Printer, ReceiptText, UserPlus, XCircle } from 'lucide-react';
 import { useErp } from '../context/ErpContext';
 import type { SmallSlip } from '../types/erp';
 
@@ -11,10 +11,14 @@ export const SmallSlipsPage: React.FC = () => {
     inventory,
     slips,
     activeBranch,
+    activeUser,
     isEffectiveOffline,
     createSmallSlip,
     cancelSmallSlip,
+    addCustomer,
   } = useErp();
+
+  const canAddCustomer = activeUser.role === 'ho_admin' || activeUser.role === 'branch_manager';
 
   const [branchId, setBranchId] = useState(
     activeBranch.isHeadOffice ? '' : activeBranch.id
@@ -28,6 +32,13 @@ export const SmallSlipsPage: React.FC = () => {
   const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
   const [cancelReason, setCancelReason] = useState('');
   const [previewSlip, setPreviewSlip] = useState<SmallSlip | null>(null);
+
+  const [showNewCustomer, setShowNewCustomer] = useState(false);
+  const [newCustName, setNewCustName] = useState('');
+  const [newCustPhone, setNewCustPhone] = useState('');
+  const [newCustGstin, setNewCustGstin] = useState('');
+  const [newCustCreditDays, setNewCustCreditDays] = useState(15);
+  const [newCustInterest, setNewCustInterest] = useState(18);
 
   const effectiveBranchId =
     branchId || branches.find((b) => !b.isHeadOffice)?.id || branches[0]?.id || '';
@@ -70,6 +81,27 @@ export const SmallSlipsPage: React.FC = () => {
     if (res.ok) {
       setCancelTargetId(null);
       setCancelReason('');
+    }
+  };
+
+  const handleQuickAddCustomer = async () => {
+    const selectedBranchObj = branches.find((b) => b.id === effectiveBranchId);
+    const res = await addCustomer({
+      branchId: effectiveBranchId,
+      name: newCustName.trim(),
+      phone: newCustPhone.trim(),
+      gstin: newCustGstin.trim().toUpperCase(),
+      city: selectedBranchObj?.city || activeBranch.city,
+      creditDays: newCustCreditDays,
+      interestRatePa: newCustInterest,
+      creditLimit: 500000,
+    });
+    setFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) {
+      setNewCustName('');
+      setNewCustPhone('');
+      setNewCustGstin('');
+      setShowNewCustomer(false);
     }
   };
 
@@ -138,7 +170,19 @@ export const SmallSlipsPage: React.FC = () => {
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-stone-600 mb-1">Customer</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-medium text-stone-600">Customer</label>
+              {canAddCustomer && (
+                <button
+                  type="button"
+                  onClick={() => setShowNewCustomer((prev) => !prev)}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C26A1B] hover:underline cursor-pointer"
+                >
+                  <UserPlus className="w-3 h-3" />
+                  {showNewCustomer ? 'Close' : '+ New Customer'}
+                </button>
+              )}
+            </div>
             <select
               value={effectiveCustomerId}
               onChange={(e) => setCustomerId(e.target.value)}
@@ -219,6 +263,74 @@ export const SmallSlipsPage: React.FC = () => {
             {isEffectiveOffline ? 'Save Offline Slip' : 'Generate Small Slip'}
           </button>
         </div>
+
+        {canAddCustomer && showNewCustomer && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 space-y-3">
+            <div className="text-xs font-bold text-stone-900 flex items-center gap-1.5">
+              <UserPlus className="w-3.5 h-3.5 text-[#C26A1B]" />
+              Quick Add Customer for {branches.find((b) => b.id === effectiveBranchId)?.code}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+              <input
+                type="text"
+                placeholder="Party / Firm Name *"
+                value={newCustName}
+                onChange={(e) => setNewCustName(e.target.value)}
+                className="lg:col-span-2 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs"
+              />
+              <input
+                type="text"
+                placeholder="Phone"
+                value={newCustPhone}
+                onChange={(e) => setNewCustPhone(e.target.value)}
+                className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-mono"
+              />
+              <input
+                type="text"
+                placeholder="GSTIN (Optional)"
+                value={newCustGstin}
+                onChange={(e) => setNewCustGstin(e.target.value)}
+                className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-mono uppercase"
+              />
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  min={0}
+                  title="Credit Days"
+                  placeholder="Days"
+                  value={newCustCreditDays}
+                  onChange={(e) => setNewCustCreditDays(Number(e.target.value))}
+                  className="w-1/2 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs font-mono"
+                />
+                <input
+                  type="number"
+                  min={0}
+                  title="Interest % p.a."
+                  placeholder="Int %"
+                  value={newCustInterest}
+                  onChange={(e) => setNewCustInterest(Number(e.target.value))}
+                  className="w-1/2 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs font-mono"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowNewCustomer(false)}
+                className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleQuickAddCustomer}
+                className="rounded-lg bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 cursor-pointer"
+              >
+                Save Customer
+              </button>
+            </div>
+          </div>
+        )}
       </form>
 
       {/* Cancel Modal */}
