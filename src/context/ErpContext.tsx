@@ -268,14 +268,16 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .order('created_at', { ascending: true }),
     ]);
 
-    const mappedBranches: Branch[] = (brRes.data || []).map((row) => ({
-      id: row.id,
-      code: row.code,
-      name: row.name,
-      city: row.city,
-      gstin: row.gstin || '',
-      isHeadOffice: Boolean(row.is_head_office),
-    }));
+    const mappedBranches: Branch[] = (brRes.data || [])
+      .map((row) => ({
+        id: row.id,
+        code: row.code,
+        name: row.name,
+        city: row.city,
+        gstin: row.gstin || '',
+        isHeadOffice: Boolean(row.is_head_office),
+      }))
+      .sort((a, b) => (a.isHeadOffice === b.isHeadOffice ? 0 : a.isHeadOffice ? -1 : 1));
 
     const branchCodeById = new Map(mappedBranches.map((b) => [b.id, b.code]));
 
@@ -416,7 +418,10 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
 
     const mappedUsers: BranchUser[] = (profRes.data || []).map((u) => {
-      const br = mappedBranches.find((b) => b.id === u.branch_id) || mappedBranches[0];
+      const br =
+        mappedBranches.find((b) => b.id === u.branch_id) ||
+        mappedBranches.find((b) => u.full_name?.toUpperCase().includes(b.code)) ||
+        mappedBranches[0];
       return {
         id: u.id,
         name: u.full_name,
