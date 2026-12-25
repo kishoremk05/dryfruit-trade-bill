@@ -21,7 +21,7 @@ export const StockTransferPage: React.FC = () => {
   const [fromBranchId, setFromBranchId] = useState('');
   const [toBranchId, setToBranchId] = useState('');
   const [productId, setProductId] = useState('');
-  const [quantityBoxes, setQuantityBoxes] = useState(500);
+  const [quantityBoxes, setQuantityBoxes] = useState(1);
   const [notes, setNotes] = useState('');
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -152,9 +152,11 @@ export const StockTransferPage: React.FC = () => {
             <input
               type="number"
               min={1}
-              max={availableInSource || 1}
-              value={quantityBoxes}
-              onChange={(e) => setQuantityBoxes(Number(e.target.value))}
+              placeholder="1"
+              value={quantityBoxes || ''}
+              onChange={(e) =>
+                setQuantityBoxes(e.target.value === '' ? 0 : Math.max(1, Number(e.target.value)))
+              }
               className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm font-mono"
             />
           </div>
