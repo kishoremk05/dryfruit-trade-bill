@@ -122,7 +122,11 @@ export const PaymentsCreditPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-2">
             <select
               value={paymentMode}
-              onChange={(e) => setPaymentMode(e.target.value as PaymentMode)}
+              onChange={(e) => {
+                const next = e.target.value as PaymentMode;
+                setPaymentMode(next);
+                if (next === 'cash') setReferenceNo('');
+              }}
               className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs"
             >
               <option value="cash">Cash</option>

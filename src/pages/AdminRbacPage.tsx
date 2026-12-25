@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { History, ShieldCheck } from 'lucide-react';
 import { useErp } from '../context/ErpContext';
 import type { PermissionSet } from '../types/erp';
@@ -14,6 +14,7 @@ const PERM_KEYS: { key: keyof PermissionSet; label: string }[] = [
 
 export const AdminRbacPage: React.FC = () => {
   const { users, auditLogs, toggleUserPermission } = useErp();
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   return (
     <div className="space-y-6">
@@ -26,6 +27,18 @@ export const AdminRbacPage: React.FC = () => {
           every slip creation, conversion, or cancellation is permanently logged.
         </p>
       </div>
+
+      {feedback && (
+        <div
+          className={`rounded-lg border px-4 py-2.5 text-sm font-medium ${
+            feedback.ok
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              : 'border-rose-200 bg-rose-50 text-rose-800'
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
 
       {/* RBAC Matrix */}
       <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
@@ -63,7 +76,10 @@ export const AdminRbacPage: React.FC = () => {
                       <input
                         type="checkbox"
                         checked={u.permissions[k.key]}
-                        onChange={() => toggleUserPermission(u.id, k.key)}
+                        onChange={async () => {
+                          const res = await toggleUserPermission(u.id, k.key);
+                          setFeedback({ ok: res.ok, text: res.message });
+                        }}
                         className="h-4 w-4 accent-amber-700 cursor-pointer"
                       />
                     </td>

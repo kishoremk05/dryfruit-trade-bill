@@ -4,6 +4,8 @@ import {
   calculateFinalLedgerNet,
   calculateOverdueDaysAndInterest,
   calculatePendingLedgerNet,
+  formatInr,
+  splitCgstSgst,
 } from './erpCalculations';
 
 describe('KishmishFlow ERP Core Calculations', () => {
@@ -85,5 +87,16 @@ describe('KishmishFlow ERP Core Calculations', () => {
       },
     ]);
     expect(net).toBe(126800);
+  });
+
+  it('splits CGST and SGST so their sum always equals total GST', () => {
+    const hoSplit = splitCgstSgst(3175);
+    expect(hoSplit.cgst + hoSplit.sgst).toBe(3175);
+
+    const gkpSplit = splitCgstSgst(697.5);
+    expect(Number((gkpSplit.cgst + gkpSplit.sgst).toFixed(2))).toBe(697.5);
+
+    expect(formatInr(14647.5)).toBe('₹14,647.50');
+    expect(formatInr(66675)).toBe('₹66,675');
   });
 });

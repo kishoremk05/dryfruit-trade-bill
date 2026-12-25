@@ -149,7 +149,7 @@ interface ErpContextValue extends PersistedState {
     amount: number;
     referenceNo?: string;
   }) => Promise<ActionResult>;
-  toggleUserPermission: (userId: string, key: keyof PermissionSet) => Promise<void>;
+  toggleUserPermission: (userId: string, key: keyof PermissionSet) => Promise<ActionResult>;
   addHoStockInward: (params: {
     productId: string;
     quantityBoxes: number;
@@ -1002,11 +1002,12 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ).padStart(4, '0')}`;
 
     if (isSupabaseConfigured && supabase) {
+      const cleanRef = paymentMode === 'cash' ? '' : referenceNo || '';
       const { error } = await supabase.rpc('record_payment', {
         p_payment_no: paymentNo,
         p_bill_id: billId,
         p_payment_mode: paymentMode,
-        p_reference_no: referenceNo || '',
+        p_reference_no: cleanRef,
         p_amount: amount,
         p_received_by: activeUser.name,
       });
@@ -1046,7 +1047,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const toggleUserPermission: ErpContextValue['toggleUserPermission'] = async (userId, key) => {
     const target = state.users.find((u) => u.id === userId);
-    if (!target) return;
+    if (!target) return { ok: false, message: 'User not found.' };
     const nextPerms = { ...target.permissions, [key]: !target.permissions[key] };
 
     if (isSupabaseConfigured && supabase) {
@@ -1054,16 +1055,29 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .from('profiles')
         .update({ permissions: nextPerms })
         .eq('id', userId);
-      if (!error) {
-        await hydrateAllFromSupabase();
-      }
-      return;
+      if (error) return { ok: false, message: error.message };
+
+      await supabase.from('audit_logs').insert({
+        table_name: 'profiles',
+        record_id: userId,
+        action: 'UPDATE_PERMISSIONS',
+        details: { user: target.name, permission: key, enabled: nextPerms[key] },
+        performed_by: activeUser.name,
+        branch_id: target.branchId || activeBranch.id,
+      });
+
+      await hydrateAllFromSupabase();
+      return {
+        ok: true,
+        message: `Updated ${key} permission for ${target.name}.`,
+      };
     }
 
     setState((prev) => ({
       ...prev,
       users: prev.users.map((u) => (u.id === userId ? { ...u, permissions: nextPerms } : u)),
     }));
+    return { ok: true, message: `Updated ${key} permission.` };
   };
 
   const addHoStockInward: ErpContextValue['addHoStockInward'] = async ({

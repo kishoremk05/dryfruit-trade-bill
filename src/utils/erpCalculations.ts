@@ -1,9 +1,27 @@
 import type { BillType, FinalLedgerEntry, PendingSlipLedgerEntry } from '../types/erp';
 
 export function calculateBillTotals(subtotal: number, billType: BillType) {
-  const gstAmount = billType === 'tax_invoice' ? Math.round(subtotal * 0.05) : 0;
-  const totalAmount = subtotal + gstAmount;
+  const gstAmount = billType === 'tax_invoice' ? Number((subtotal * 0.05).toFixed(2)) : 0;
+  const totalAmount = Number((subtotal + gstAmount).toFixed(2));
   return { subtotal, gstAmount, totalAmount };
+}
+
+export function splitCgstSgst(gstAmount: number) {
+  const totalPaise = Math.round(gstAmount * 100);
+  const cgstPaise = Math.floor(totalPaise / 2);
+  const sgstPaise = totalPaise - cgstPaise;
+  return {
+    cgst: cgstPaise / 100,
+    sgst: sgstPaise / 100,
+  };
+}
+
+export function formatInr(amount: number): string {
+  const hasDecimals = Math.round(amount * 100) % 100 !== 0;
+  return `₹${amount.toLocaleString('en-IN', {
+    minimumFractionDigits: hasDecimals ? 2 : 0,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
 export function calculateOverdueDaysAndInterest(params: {

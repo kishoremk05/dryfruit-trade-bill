@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Eye, FileCheck2, FileText, Printer } from 'lucide-react';
 import { useErp } from '../context/ErpContext';
 import type { BillType, FinalBill, PaymentMode } from '../types/erp';
+import { calculateBillTotals, formatInr, splitCgstSgst } from '../utils/erpCalculations';
 
 export const FinalBillingPage: React.FC = () => {
   const { slips, bills, branches, customers, convertSlipsToFinalBill, generateEWayBill } = useErp();
@@ -24,8 +25,7 @@ export const FinalBillingPage: React.FC = () => {
 
   const selectedSlips = pendingSlips.filter((s) => selectedIds.includes(s.id));
   const subtotal = selectedSlips.reduce((sum, s) => sum + s.totalAmount, 0);
-  const gst = billType === 'tax_invoice' ? Math.round(subtotal * 0.05) : 0;
-  const grandTotal = subtotal + gst;
+  const { gstAmount: gst, totalAmount: grandTotal } = calculateBillTotals(subtotal, billType);
 
   const handleConvert = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -164,15 +164,15 @@ export const FinalBillingPage: React.FC = () => {
           <div className="rounded-lg bg-stone-50 border border-stone-200 p-3 space-y-1 text-xs">
             <div className="flex justify-between">
               <span className="text-stone-500">Subtotal:</span>
-              <span className="font-mono">₹{subtotal.toLocaleString('en-IN')}</span>
+              <span className="font-mono">{formatInr(subtotal)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-stone-500">GST (5%):</span>
-              <span className="font-mono">₹{gst.toLocaleString('en-IN')}</span>
+              <span className="font-mono">{formatInr(gst)}</span>
             </div>
             <div className="flex justify-between border-t border-stone-200 pt-1 text-sm font-bold text-stone-900">
               <span>Grand Total:</span>
-              <span className="font-mono">₹{grandTotal.toLocaleString('en-IN')}</span>
+              <span className="font-mono">{formatInr(grandTotal)}</span>
             </div>
           </div>
 
@@ -181,7 +181,11 @@ export const FinalBillingPage: React.FC = () => {
               <label className="block text-xs font-medium text-stone-600 mb-1">Payment Mode</label>
               <select
                 value={paymentMode}
-                onChange={(e) => setPaymentMode(e.target.value as PaymentMode)}
+                onChange={(e) => {
+                  const next = e.target.value as PaymentMode;
+                  setPaymentMode(next);
+                  if (next === 'cash') setReferenceNo('');
+                }}
                 className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs"
               >
                 <option value="bank_transfer">Bank Transfer</option>
@@ -270,13 +274,13 @@ export const FinalBillingPage: React.FC = () => {
                     <td className="px-4 py-3 text-xs">{cust?.name}</td>
                     <td className="px-4 py-3 text-xs uppercase">{b.billType.replace('_', ' ')}</td>
                     <td className="px-4 py-3 text-right font-mono tabular-nums">
-                      ₹{b.totalAmount.toLocaleString('en-IN')}
+                      {formatInr(b.totalAmount)}
                     </td>
                     <td className="px-4 py-3 text-right font-mono text-emerald-700 tabular-nums">
-                      ₹{b.paidAmount.toLocaleString('en-IN')}
+                      {formatInr(b.paidAmount)}
                     </td>
                     <td className="px-4 py-3 text-right font-mono font-bold text-rose-700 tabular-nums">
-                      ₹{balance.toLocaleString('en-IN')}
+                      {formatInr(balance)}
                     </td>
                     <td className="px-4 py-3 font-mono text-xs">{b.dueDate}</td>
                     <td className="px-4 py-3">
@@ -353,27 +357,26 @@ export const FinalBillingPage: React.FC = () => {
             <div className="border-t border-b border-stone-200 py-2 space-y-1">
               <div className="flex justify-between">
                 <span>Taxable Value ({previewBill.slipIds.length} converted slip(s))</span>
-                <span className="font-mono">₹{previewBill.subtotal.toLocaleString('en-IN')}</span>
+                <span className="font-mono">{formatInr(previewBill.subtotal)}</span>
               </div>
-              {previewBill.gstAmount > 0 && (
-                <>
-                  <div className="flex justify-between text-stone-600">
-                    <span>CGST (2.5%)</span>
-                    <span className="font-mono">
-                      ₹{Math.round(previewBill.gstAmount / 2).toLocaleString('en-IN')}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-stone-600">
-                    <span>SGST (2.5%)</span>
-                    <span className="font-mono">
-                      ₹{Math.round(previewBill.gstAmount / 2).toLocaleString('en-IN')}
-                    </span>
-                  </div>
-                </>
-              )}
+              {previewBill.gstAmount > 0 && (() => {
+                const { cgst, sgst } = splitCgstSgst(previewBill.gstAmount);
+                return (
+                  <>
+                    <div className="flex justify-between text-stone-600">
+                      <span>CGST (2.5%)</span>
+                      <span className="font-mono">{formatInr(cgst)}</span>
+                    </div>
+                    <div className="flex justify-between text-stone-600">
+                      <span>SGST (2.5%)</span>
+                      <span className="font-mono">{formatInr(sgst)}</span>
+                    </div>
+                  </>
+                );
+              })()}
               <div className="flex justify-between font-bold text-sm pt-1 border-t border-stone-200">
                 <span>Grand Total</span>
-                <span className="font-mono">₹{previewBill.totalAmount.toLocaleString('en-IN')}</span>
+                <span className="font-mono">{formatInr(previewBill.totalAmount)}</span>
               </div>
             </div>
 

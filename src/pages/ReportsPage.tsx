@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { BarChart3, Download } from 'lucide-react';
 import { useErp } from '../context/ErpContext';
+import { splitCgstSgst } from '../utils/erpCalculations';
 
 type ReportTab = 'stock' | 'sales' | 'pending' | 'cash' | 'bank' | 'daily';
 
@@ -8,6 +9,7 @@ export const ReportsPage: React.FC = () => {
   const { branches, products, inventory, slips, bills, payments, customers } = useErp();
   const [reportTab, setReportTab] = useState<ReportTab>('stock');
   const [branchFilter, setBranchFilter] = useState<string>('all');
+  const [dailyDate, setDailyDate] = useState<string>('');
 
   const downloadCsv = (filename: string, rows: string[][]) => {
     const csv = rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n');
@@ -66,7 +68,11 @@ export const ReportsPage: React.FC = () => {
     } else if (reportTab === 'daily') {
       const rows = [['Date', 'Type', 'Ref No', 'Branch', 'Customer', 'Amount']];
       bills
-        .filter((b) => branchFilter === 'all' || b.branchId === branchFilter)
+        .filter(
+          (b) =>
+            (branchFilter === 'all' || b.branchId === branchFilter) &&
+            (!dailyDate || b.createdAt.slice(0, 10) === dailyDate)
+        )
         .forEach((b) => {
           const br = branches.find((x) => x.id === b.branchId);
           const c = customers.find((x) => x.id === b.customerId);
@@ -80,7 +86,11 @@ export const ReportsPage: React.FC = () => {
           ]);
         });
       payments
-        .filter((p) => branchFilter === 'all' || p.branchId === branchFilter)
+        .filter(
+          (p) =>
+            (branchFilter === 'all' || p.branchId === branchFilter) &&
+            (!dailyDate || p.receivedAt.slice(0, 10) === dailyDate)
+        )
         .forEach((p) => {
           const br = branches.find((x) => x.id === p.branchId);
           const c = customers.find((x) => x.id === p.customerId);
@@ -112,6 +122,7 @@ export const ReportsPage: React.FC = () => {
       .filter((b) => b.billType === 'tax_invoice' && (branchFilter === 'all' || b.branchId === branchFilter))
       .map((b) => {
         const c = customers.find((x) => x.id === b.customerId);
+        const { cgst, sgst } = splitCgstSgst(b.gstAmount);
         return {
           inum: b.billNo,
           idt: b.createdAt.slice(0, 10),
@@ -119,8 +130,8 @@ export const ReportsPage: React.FC = () => {
           val: b.totalAmount,
           txval: b.subtotal,
           igst: 0,
-          cgst: Math.round(b.gstAmount / 2),
-          sgst: Math.round(b.gstAmount / 2),
+          cgst,
+          sgst,
           ewb: b.eWayBillNo || null,
         };
       });
@@ -157,7 +168,26 @@ export const ReportsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {reportTab === 'daily' && (
+            <div className="flex items-center gap-1">
+              <input
+                type="date"
+                value={dailyDate}
+                onChange={(e) => setDailyDate(e.target.value)}
+                className="rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-mono"
+              />
+              {dailyDate && (
+                <button
+                  type="button"
+                  onClick={() => setDailyDate('')}
+                  className="rounded-lg border border-stone-200 px-2 py-1.5 text-[11px] text-stone-600 hover:bg-stone-100"
+                >
+                  All
+                </button>
+              )}
+            </div>
+          )}
           <select
             value={branchFilter}
             onChange={(e) => setBranchFilter(e.target.value)}
@@ -233,7 +263,7 @@ export const ReportsPage: React.FC = () => {
           </table>
         )}
 
-        {(reportTab === 'sales' || reportTab === 'daily') && (
+        {reportTab === 'sales' && (
           <table className="w-full text-left text-sm">
             <thead className="bg-stone-50 text-xs uppercase text-stone-500 border-b border-stone-200">
               <tr>
@@ -260,6 +290,72 @@ export const ReportsPage: React.FC = () => {
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono text-emerald-700">
                         ₹{b.paidAmount.toLocaleString('en-IN')}
+                      </td>
+                    </tr>
+                  );
+                })}
+            </tbody>
+          </table>
+        )}
+
+        {reportTab === 'daily' && (
+          <table className="w-full text-left text-sm">
+            <thead className="bg-stone-50 text-xs uppercase text-stone-500 border-b border-stone-200">
+              <tr>
+                <th className="px-4 py-3">Date</th>
+                <th className="px-4 py-3">Type</th>
+                <th className="px-4 py-3">Ref No</th>
+                <th className="px-4 py-3">Branch</th>
+                <th className="px-4 py-3">Customer</th>
+                <th className="px-4 py-3 text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {[
+                ...bills
+                  .filter(
+                    (b) =>
+                      (branchFilter === 'all' || b.branchId === branchFilter) &&
+                      (!dailyDate || b.createdAt.slice(0, 10) === dailyDate)
+                  )
+                  .map((b) => ({
+                    id: `b-${b.id}`,
+                    date: b.createdAt.slice(0, 10),
+                    type: b.billType === 'tax_invoice' ? 'Tax Invoice' : 'Cash Bill',
+                    refNo: b.billNo,
+                    branchId: b.branchId,
+                    customerId: b.customerId,
+                    amount: b.totalAmount,
+                  })),
+                ...payments
+                  .filter(
+                    (p) =>
+                      (branchFilter === 'all' || p.branchId === branchFilter) &&
+                      (!dailyDate || p.receivedAt.slice(0, 10) === dailyDate)
+                  )
+                  .map((p) => ({
+                    id: `p-${p.id}`,
+                    date: p.receivedAt.slice(0, 10),
+                    type: `Payment (${p.paymentMode})`,
+                    refNo: p.paymentNo,
+                    branchId: p.branchId,
+                    customerId: p.customerId,
+                    amount: p.amount,
+                  })),
+              ]
+                .sort((a, b) => b.date.localeCompare(a.date))
+                .map((row) => {
+                  const br = branches.find((x) => x.id === row.branchId);
+                  const c = customers.find((x) => x.id === row.customerId);
+                  return (
+                    <tr key={row.id}>
+                      <td className="px-4 py-2.5 font-mono text-xs">{row.date}</td>
+                      <td className="px-4 py-2.5 text-xs">{row.type}</td>
+                      <td className="px-4 py-2.5 font-mono text-xs font-semibold">{row.refNo}</td>
+                      <td className="px-4 py-2.5 text-xs">{br?.code}</td>
+                      <td className="px-4 py-2.5 text-xs">{c?.name}</td>
+                      <td className="px-4 py-2.5 text-right font-mono font-semibold">
+                        ₹{row.amount.toLocaleString('en-IN')}
                       </td>
                     </tr>
                   );
