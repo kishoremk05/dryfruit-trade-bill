@@ -72,10 +72,13 @@ export const StockTransferPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-bold text-stone-900 tracking-tight">Inter-Branch Stock Transfer</h2>
+          <h2 className="text-lg font-bold text-stone-900 tracking-tight">
+            {isHoAdmin ? 'Inter-Branch Stock Transfer' : 'Incoming Stock Receipts'}
+          </h2>
           <p className="text-xs text-stone-500 mt-0.5">
-            Dispatch stock from Head Office to Kanpur, Gorakhpur, Delhi, or Banaras. Receiving
-            branch inventory updates upon confirmation of receipt.
+            {isHoAdmin
+              ? 'Dispatch stock from Head Office to branches. Receiving branch inventory updates upon confirmation of receipt.'
+              : 'Confirm receipt of incoming stock dispatches from Head Office to update your branch inventory.'}
           </p>
         </div>
       </div>

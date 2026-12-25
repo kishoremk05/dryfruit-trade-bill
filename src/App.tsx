@@ -149,6 +149,10 @@ const ErpShell: React.FC = () => {
                 {visibleItems.map((item) => {
                   const Icon = item.icon;
                   const active = activeTab === item.id;
+                  const label =
+                    item.id === 'transfers' && activeUser.role !== 'ho_admin'
+                      ? 'Incoming Stock'
+                      : item.label;
                   return (
                     <button
                       key={item.id}
@@ -160,7 +164,7 @@ const ErpShell: React.FC = () => {
                       }`}
                     >
                       <Icon className="w-4 h-4 shrink-0" />
-                      <span>{item.label}</span>
+                      <span>{label}</span>
                     </button>
                   );
                 })}
@@ -217,7 +221,9 @@ const ErpShell: React.FC = () => {
               </button>
               <div>
                 <div className="text-xs font-semibold text-stone-900 sm:text-sm">
-                  {NAV_GROUPS.flatMap((g) => g.items).find((i) => i.id === activeTab)?.label || 'Dashboard'}
+                  {activeTab === 'transfers' && activeUser.role !== 'ho_admin'
+                    ? 'Incoming Stock'
+                    : NAV_GROUPS.flatMap((g) => g.items).find((i) => i.id === activeTab)?.label || 'Dashboard'}
                 </div>
                 <div className="text-[11px] text-stone-500 hidden sm:block">
                   {branches.map((b) => b.city).join(' · ') || 'Multi-Branch Network'}
