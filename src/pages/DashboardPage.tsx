@@ -145,7 +145,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             {totalBoxes.toLocaleString('en-IN')}
             <span className="text-xs font-sans font-normal text-stone-500 ml-1">boxes</span>
           </div>
-          <p className="mt-1 text-xs text-stone-500">Across HO & 4 UP/Delhi branches</p>
+          <p className="mt-1 text-xs text-stone-500">
+            Across {branches.length} active location(s)
+          </p>
         </div>
 
         <div className="rounded-2xl border border-[#E5E2DC] bg-white p-4 shadow-[0_1px_2px_rgba(24,34,29,0.04)]">

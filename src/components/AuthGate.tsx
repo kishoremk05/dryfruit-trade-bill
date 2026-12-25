@@ -34,15 +34,8 @@ export const AuthGate: React.FC = () => {
               </p>
             </div>
           </div>
-          <div className="mt-4 flex flex-wrap gap-1.5 text-[10px] font-medium text-stone-300">
-            {['Head Office', 'Kanpur', 'Gorakhpur', 'Delhi', 'Banaras'].map((city) => (
-              <span
-                key={city}
-                className="rounded-md bg-white/10 px-2 py-0.5 border border-white/10"
-              >
-                {city}
-              </span>
-            ))}
+          <div className="mt-3 text-xs text-stone-300">
+            Multi-branch wholesale raisin &amp; dryfruit inventory, GST billing, and dual-ledger platform.
           </div>
         </div>
 
@@ -54,10 +47,11 @@ export const AuthGate: React.FC = () => {
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+            <label htmlFor="login-email" className="block text-xs font-semibold text-stone-700 mb-1.5">
               Branch / Admin Email
             </label>
             <input
+              id="login-email"
               type="email"
               required
               value={email}
@@ -68,11 +62,12 @@ export const AuthGate: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+            <label htmlFor="login-password" className="block text-xs font-semibold text-stone-700 mb-1.5">
               Password
             </label>
             <div className="relative">
               <input
+                id="login-password"
                 type={showPassword ? 'text' : 'password'}
                 required
                 value={password}

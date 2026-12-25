@@ -76,6 +76,7 @@ const NAV_GROUPS: NavGroup[] = [
 const ErpShell: React.FC = () => {
   const {
     users,
+    branches,
     activeUser,
     activeBranch,
     setActiveUserId,
@@ -219,7 +220,7 @@ const ErpShell: React.FC = () => {
                   {NAV_GROUPS.flatMap((g) => g.items).find((i) => i.id === activeTab)?.label || 'Dashboard'}
                 </div>
                 <div className="text-[11px] text-stone-500 hidden sm:block">
-                  Head Office · Kanpur · Gorakhpur · Delhi · Banaras
+                  {branches.map((b) => b.city).join(' · ') || 'Multi-Branch Network'}
                 </div>
               </div>
             </div>

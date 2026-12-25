@@ -106,6 +106,17 @@ export interface ActionResult {
   message: string;
 }
 
+function friendlyError(msg: string): string {
+  const lower = msg.toLowerCase();
+  if (lower.includes('row-level security') || lower.includes('permission denied')) {
+    return 'You do not have permission to perform this action.';
+  }
+  if (lower.includes('duplicate key') || lower.includes('unique constraint')) {
+    return 'This record already exists. Please use a unique code or number.';
+  }
+  return msg;
+}
+
 interface ErpContextValue extends PersistedState {
   activeUser: BranchUser;
   activeBranch: Branch;
@@ -649,7 +660,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         p_notes: notes || '',
         p_dispatched_by: activeUser.name,
       });
-      if (error) return { ok: false, message: error.message };
+      if (error) return { ok: false, message: friendlyError(error.message) };
       await hydrateAllFromSupabase();
       return { ok: true, message: `Dispatched ${transferNo} (${quantityBoxes} boxes) to ${toBranch.name}.` };
     }
@@ -702,7 +713,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         p_transfer_id: transferId,
         p_received_by: activeUser.name,
       });
-      if (error) return { ok: false, message: error.message };
+      if (error) return { ok: false, message: friendlyError(error.message) };
       await hydrateAllFromSupabase();
       return {
         ok: true,
@@ -789,7 +800,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         p_sale_type: saleType,
         p_created_by: activeUser.name,
       });
-      if (error) return { ok: false, message: error.message };
+      if (error) return { ok: false, message: friendlyError(error.message) };
       await hydrateAllFromSupabase();
       return { ok: true, message: `Slip ${slipNo} created & Pending Slip Ledger updated.` };
     }
@@ -876,7 +887,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         p_reason: reason.trim(),
         p_performed_by: activeUser.name,
       });
-      if (error) return { ok: false, message: error.message };
+      if (error) return { ok: false, message: friendlyError(error.message) };
       await hydrateAllFromSupabase();
       return { ok: true, message: `Slip ${slip.slipNo} cancelled (preserved in audit log).` };
     }
@@ -933,7 +944,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         p_reference_no: referenceNo || null,
         p_created_by: activeUser.name,
       });
-      if (error) return { ok: false, message: error.message };
+      if (error) return { ok: false, message: friendlyError(error.message) };
       await hydrateAllFromSupabase();
       return { ok: true, message: `Generated ${billNo} & posted to Final Ledger.` };
     }
@@ -1011,7 +1022,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         p_amount: amount,
         p_received_by: activeUser.name,
       });
-      if (error) return { ok: false, message: error.message };
+      if (error) return { ok: false, message: friendlyError(error.message) };
       await hydrateAllFromSupabase();
       return { ok: true, message: `Recorded ${paymentNo} (₹${amount.toLocaleString('en-IN')}).` };
     }
@@ -1055,7 +1066,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .from('profiles')
         .update({ permissions: nextPerms })
         .eq('id', userId);
-      if (error) return { ok: false, message: error.message };
+      if (error) return { ok: false, message: friendlyError(error.message) };
 
       await supabase.from('audit_logs').insert({
         table_name: 'profiles',
@@ -1103,7 +1114,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         },
         { onConflict: 'branch_id,product_id' }
       );
-      if (error) return { ok: false, message: error.message };
+      if (error) return { ok: false, message: friendlyError(error.message) };
 
       await supabase.from('audit_logs').insert({
         table_name: 'branch_inventory',
@@ -1155,7 +1166,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         gstin: gstin.trim().toUpperCase() || null,
         is_head_office: false,
       });
-      if (error) return { ok: false, message: error.message };
+      if (error) return { ok: false, message: friendlyError(error.message) };
       await hydrateAllFromSupabase();
       return { ok: true, message: `Branch ${cleanName} (${cleanCode}) added.` };
     }
@@ -1188,7 +1199,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           gstin: gstin.trim().toUpperCase() || null,
         })
         .eq('id', id);
-      if (error) return { ok: false, message: error.message };
+      if (error) return { ok: false, message: friendlyError(error.message) };
       await hydrateAllFromSupabase();
       return { ok: true, message: `Updated branch ${name}.` };
     }
@@ -1216,7 +1227,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         gst_rate: params.gstRate,
         default_rate_per_box: params.defaultRatePerBox,
       });
-      if (error) return { ok: false, message: error.message };
+      if (error) return { ok: false, message: friendlyError(error.message) };
       await hydrateAllFromSupabase();
       return { ok: true, message: `Product ${params.name} added.` };
     }
@@ -1237,7 +1248,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           default_rate_per_box: params.defaultRatePerBox,
         })
         .eq('id', id);
-      if (error) return { ok: false, message: error.message };
+      if (error) return { ok: false, message: friendlyError(error.message) };
       await hydrateAllFromSupabase();
       return { ok: true, message: 'Product updated.' };
     }
@@ -1262,7 +1273,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         interest_rate_pa: params.interestRatePa,
         credit_limit: params.creditLimit,
       });
-      if (error) return { ok: false, message: error.message };
+      if (error) return { ok: false, message: friendlyError(error.message) };
       await hydrateAllFromSupabase();
       return { ok: true, message: `Customer ${params.name} added.` };
     }
@@ -1285,7 +1296,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           interest_rate_pa: params.interestRatePa,
         })
         .eq('id', id);
-      if (error) return { ok: false, message: error.message };
+      if (error) return { ok: false, message: friendlyError(error.message) };
       await hydrateAllFromSupabase();
       return { ok: true, message: 'Customer updated.' };
     }
@@ -1323,7 +1334,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         p_description: description,
         p_performed_by: activeUser.name,
       });
-      if (error) return { ok: false, message: error.message };
+      if (error) return { ok: false, message: friendlyError(error.message) };
       await hydrateAllFromSupabase();
       return { ok: true, message: `Posted ₹${interest.toLocaleString('en-IN')} interest to Final Ledger.` };
     }

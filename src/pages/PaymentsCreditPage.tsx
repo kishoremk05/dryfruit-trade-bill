@@ -11,6 +11,7 @@ export const PaymentsCreditPage: React.FC = () => {
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('cash');
   const [amount, setAmount] = useState<number>(0);
   const [referenceNo, setReferenceNo] = useState('');
+  const [showSettled, setShowSettled] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   const cashPayments = payments.filter((p) => p.paymentMode === 'cash');
@@ -165,11 +166,22 @@ export const PaymentsCreditPage: React.FC = () => {
 
       {/* Overdue & Credit Interest Table */}
       <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
-        <div className="border-b border-[#E5E2DC] px-5 py-3.5 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-amber-600" />
-          <h3 className="text-sm font-semibold text-stone-900">
-            Credit Ageing & Overdue Interest Monitor
-          </h3>
+        <div className="border-b border-[#E5E2DC] px-5 py-3.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-amber-600" />
+            <h3 className="text-sm font-semibold text-stone-900">
+              Credit Ageing & Overdue Interest Monitor
+            </h3>
+          </div>
+          <label className="inline-flex items-center gap-1.5 text-xs text-stone-600 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showSettled}
+              onChange={(e) => setShowSettled(e.target.checked)}
+              className="accent-amber-700"
+            />
+            Show settled
+          </label>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -185,7 +197,9 @@ export const PaymentsCreditPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
-              {bills.map((b) => {
+              {bills
+                .filter((b) => showSettled || Math.round((b.totalAmount - b.paidAmount) * 100) > 0)
+                .map((b) => {
                 const cust = customers.find((c) => c.id === b.customerId);
                 const br = branches.find((x) => x.id === b.branchId);
                 const outstanding = b.totalAmount - b.paidAmount;

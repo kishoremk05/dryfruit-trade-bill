@@ -164,11 +164,11 @@ export const ReportsPage: React.FC = () => {
             Head Office Centralized Reports
           </h2>
           <p className="text-xs text-stone-500">
-            1-click consolidated or branch-wise reports across Kanpur, Gorakhpur, Delhi & Banaras.
+            1-click consolidated or branch-wise reports across {branches.length} active location(s).
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           {reportTab === 'daily' && (
             <div className="flex items-center gap-1">
               <input
@@ -191,7 +191,7 @@ export const ReportsPage: React.FC = () => {
           <select
             value={branchFilter}
             onChange={(e) => setBranchFilter(e.target.value)}
-            className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs"
+            className="w-full sm:w-auto rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs"
           >
             <option value="all">Consolidated (All Branches)</option>
             {branches.map((b) => (

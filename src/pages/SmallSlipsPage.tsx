@@ -42,7 +42,7 @@ export const SmallSlipsPage: React.FC = () => {
   const branchCustomers = customers.filter((c) => c.branchId === effectiveBranchId);
   const effectiveCustomerId = branchCustomers.some((c) => c.id === customerId)
     ? customerId
-    : branchCustomers[0]?.id || customers[0]?.id || '';
+    : branchCustomers[0]?.id || '';
 
   const handleProductChange = (newProdId: string) => {
     setProductId(newProdId);
@@ -144,11 +144,15 @@ export const SmallSlipsPage: React.FC = () => {
               onChange={(e) => setCustomerId(e.target.value)}
               className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
             >
-              {(branchCustomers.length > 0 ? branchCustomers : customers).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.creditDays}d credit)
-                </option>
-              ))}
+              {branchCustomers.length === 0 ? (
+                <option value="">No customers registered for this branch</option>
+              ) : (
+                branchCustomers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.creditDays}d credit)
+                  </option>
+                ))
+              )}
             </select>
           </div>
 
@@ -209,7 +213,8 @@ export const SmallSlipsPage: React.FC = () => {
           </div>
           <button
             type="submit"
-            className="rounded-xl bg-[#C26A1B] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#A85814] transition cursor-pointer"
+            disabled={!effectiveCustomerId}
+            className="rounded-xl bg-[#C26A1B] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#A85814] disabled:opacity-40 transition cursor-pointer"
           >
             {isEffectiveOffline ? 'Save Offline Slip' : 'Generate Small Slip'}
           </button>

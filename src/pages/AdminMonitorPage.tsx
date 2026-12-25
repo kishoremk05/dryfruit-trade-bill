@@ -50,8 +50,8 @@ export const AdminMonitorPage: React.FC = () => {
             Head Office Live Monitor
           </h2>
           <p className="text-xs text-stone-500 mt-0.5">
-            Real-time command center monitoring all branches (HO, Kanpur, Gorakhpur, Delhi,
-            Banaras), stock levels, slips, collections, and staff activity.
+            Real-time command center monitoring all {branches.length} active locations, stock
+            levels, slips, collections, and staff activity.
           </p>
         </div>
 
