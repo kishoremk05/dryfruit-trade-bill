@@ -34,6 +34,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const [branchSort, setBranchSort] = useState<'stock_desc' | 'stock_asc' | 'name_asc'>('stock_desc');
   const [branchPage, setBranchPage] = useState(1);
   const [skuSearch, setSkuSearch] = useState('');
+  const [skuPage, setSkuPage] = useState(1);
+  const [transfersPage, setTransfersPage] = useState(1);
+  const [slipsPage, setSlipsPage] = useState(1);
 
   const isHO = activeUser.role === 'ho_admin';
   const totalBoxes = inventory.reduce((sum, i) => sum + i.quantityBoxes, 0);
@@ -87,6 +90,28 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       (p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)
     );
   }, [products, skuSearch]);
+
+  const TABLE_ROWS_PER_PAGE = 5;
+  const totalSkuPages = Math.max(1, Math.ceil(filteredProducts.length / TABLE_ROWS_PER_PAGE));
+  const safeSkuPage = Math.min(skuPage, totalSkuPages);
+  const paginatedProducts = filteredProducts.slice(
+    (safeSkuPage - 1) * TABLE_ROWS_PER_PAGE,
+    safeSkuPage * TABLE_ROWS_PER_PAGE
+  );
+
+  const totalTransferPages = Math.max(1, Math.ceil(transfers.length / TABLE_ROWS_PER_PAGE));
+  const safeTransferPage = Math.min(transfersPage, totalTransferPages);
+  const paginatedTransfers = transfers.slice(
+    (safeTransferPage - 1) * TABLE_ROWS_PER_PAGE,
+    safeTransferPage * TABLE_ROWS_PER_PAGE
+  );
+
+  const totalSlipPages = Math.max(1, Math.ceil(slips.length / TABLE_ROWS_PER_PAGE));
+  const safeSlipPage = Math.min(slipsPage, totalSlipPages);
+  const paginatedSlips = slips.slice(
+    (safeSlipPage - 1) * TABLE_ROWS_PER_PAGE,
+    safeSlipPage * TABLE_ROWS_PER_PAGE
+  );
 
   const handleExportMatrixCsv = () => {
     const cols = isHO ? branches : [activeBranch];
@@ -692,7 +717,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 value={skuSearch}
-                onChange={(e) => setSkuSearch(e.target.value)}
+                onChange={(e) => {
+                  setSkuSearch(e.target.value);
+                  setSkuPage(1);
+                }}
                 placeholder="Search SKU or product..."
                 className="rounded-xl border border-[#E5E2DC] bg-white pl-8 pr-3 py-1.5 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-[#C26A1B]"
               />
@@ -715,14 +743,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-xs border-collapse">
             <thead className="bg-[#F8F7F4] text-[11px] uppercase tracking-wider text-stone-500 border-b border-[#E5E2DC]">
               <tr>
-                <th className="px-5 py-2.5 font-semibold min-w-[260px]">SKU / Product</th>
+                <th className="px-5 py-2.5 font-semibold min-w-[260px] border-r border-[#E5E2DC]">
+                  SKU / Product
+                </th>
                 {(isHO ? branches : [activeBranch]).map((b) => (
                   <th
                     key={b.id}
-                    className={`px-3.5 py-2.5 font-semibold text-right whitespace-nowrap ${
+                    className={`px-3.5 py-2.5 font-semibold text-right whitespace-nowrap border-r border-[#E5E2DC] ${
                       b.id === activeBranch.id ? 'bg-amber-50/70 text-[#C26A1B]' : ''
                     }`}
                   >
@@ -737,8 +767,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100">
-              {filteredProducts.length === 0 ? (
+            <tbody className="divide-y divide-[#E5E2DC]">
+              {paginatedProducts.length === 0 ? (
                 <tr>
                   <td
                     colSpan={(isHO ? branches.length + 2 : 2)}
@@ -748,12 +778,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                   </td>
                 </tr>
               ) : (
-                filteredProducts.map((p) => {
+                paginatedProducts.map((p) => {
                   const visibleCols = isHO ? branches : [activeBranch];
                   const rowTotal = visibleCols.reduce((sum, b) => sum + getQty(b.id, p.id), 0);
                   return (
                     <tr key={p.id} className="hover:bg-[#F8F7F4]/70 transition-colors">
-                      <td className="px-5 py-3">
+                      <td className="px-5 py-3 border-r border-[#E5E2DC]">
                         <div className="flex items-center gap-3">
                           <img
                             src={getProductImageUrl(p.name, p.sku)}
@@ -782,7 +812,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                         return (
                           <td
                             key={b.id}
-                            className={`px-3.5 py-3 text-right font-mono tabular-nums ${
+                            className={`px-3.5 py-3 text-right font-mono tabular-nums border-r border-[#E5E2DC] ${
                               b.id === activeBranch.id ? 'bg-amber-50/30' : ''
                             }`}
                           >
@@ -815,13 +845,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             {filteredProducts.length > 0 && (
               <tfoot className="border-t border-[#E5E2DC] bg-[#F8F7F4] font-mono text-xs font-bold text-stone-900">
                 <tr>
-                  <td className="px-5 py-2.5 font-sans text-[11px] uppercase tracking-wider text-stone-600">
+                  <td className="px-5 py-2.5 font-sans text-[11px] uppercase tracking-wider text-stone-600 border-r border-[#E5E2DC]">
                     Branch Total (Boxes)
                   </td>
                   {(isHO ? branches : [activeBranch]).map((b) => (
                     <td
                       key={b.id}
-                      className={`px-3.5 py-2.5 text-right tabular-nums ${
+                      className={`px-3.5 py-2.5 text-right tabular-nums border-r border-[#E5E2DC] ${
                         b.id === activeBranch.id ? 'bg-amber-50/70 text-[#C26A1B]' : ''
                       }`}
                     >
@@ -838,6 +868,44 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             )}
           </table>
         </div>
+        {totalSkuPages > 1 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5E2DC] bg-[#FAF9F6] px-5 py-2.5">
+            <span className="text-xs text-stone-500">
+              Showing {(safeSkuPage - 1) * TABLE_ROWS_PER_PAGE + 1}–
+              {Math.min(safeSkuPage * TABLE_ROWS_PER_PAGE, filteredProducts.length)} of{' '}
+              {filteredProducts.length} SKUs
+            </span>
+            <div className="inline-flex items-center gap-1.5">
+              <button
+                onClick={() => setSkuPage((p) => Math.max(1, p - 1))}
+                disabled={safeSkuPage === 1}
+                className="inline-flex items-center gap-1 rounded-xl border border-[#E5E2DC] bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" /> Prev
+              </button>
+              {Array.from({ length: totalSkuPages }, (_, i) => i + 1).map((pageNum) => (
+                <button
+                  key={pageNum}
+                  onClick={() => setSkuPage(pageNum)}
+                  className={`h-7 w-7 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                    pageNum === safeSkuPage
+                      ? 'bg-[#C26A1B] text-white shadow-xs'
+                      : 'border border-[#E5E2DC] bg-white text-stone-700 hover:bg-stone-50'
+                  }`}
+                >
+                  {pageNum}
+                </button>
+              ))}
+              <button
+                onClick={() => setSkuPage((p) => Math.min(totalSkuPages, p + 1))}
+                disabled={safeSkuPage === totalSkuPages}
+                className="inline-flex items-center gap-1 rounded-xl border border-[#E5E2DC] bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              >
+                Next <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
       )}
 
@@ -858,40 +926,40 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             </button>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-xs border-collapse">
               <thead className="bg-[#F8F7F4] text-[11px] uppercase tracking-wider text-stone-500 border-b border-[#E5E2DC]">
                 <tr>
-                  <th className="px-4 py-2.5 font-semibold">Transfer No</th>
-                  <th className="px-3 py-2.5 font-semibold">Route &amp; SKU</th>
-                  <th className="px-3 py-2.5 font-semibold text-right">Boxes</th>
+                  <th className="px-4 py-2.5 font-semibold border-r border-[#E5E2DC]">Transfer No</th>
+                  <th className="px-3 py-2.5 font-semibold border-r border-[#E5E2DC]">Route &amp; SKU</th>
+                  <th className="px-3 py-2.5 font-semibold text-right border-r border-[#E5E2DC]">Boxes</th>
                   <th className="px-4 py-2.5 font-semibold text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
-                {transfers.length === 0 ? (
+              <tbody className="divide-y divide-[#E5E2DC]">
+                {paginatedTransfers.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="px-4 py-6 text-center text-stone-500">
                       No stock transfers yet.
                     </td>
                   </tr>
                 ) : (
-                  transfers.slice(0, 5).map((t) => {
+                  paginatedTransfers.map((t) => {
                     const from = branches.find((b) => b.id === t.fromBranchId);
                     const to = branches.find((b) => b.id === t.toBranchId);
                     const prod = products.find((p) => p.id === t.productId);
                     return (
                       <tr key={t.id} className="hover:bg-[#F8F7F4]/70 transition-colors">
-                        <td className="px-4 py-3 font-mono font-semibold text-stone-900 whitespace-nowrap">
+                        <td className="px-4 py-3 font-mono font-semibold text-stone-900 whitespace-nowrap border-r border-[#E5E2DC]">
                           {t.transferNo}
                         </td>
-                        <td className="px-3 py-3 text-stone-600">
+                        <td className="px-3 py-3 text-stone-600 border-r border-[#E5E2DC]">
                           <span className="font-semibold text-stone-800">
                             {from?.code} → {to?.code}
                           </span>
                           <span className="text-stone-400 mx-1">·</span>
                           <span className="font-mono text-[11px]">{prod?.sku}</span>
                         </td>
-                        <td className="px-3 py-3 text-right font-mono font-semibold tabular-nums text-stone-900">
+                        <td className="px-3 py-3 text-right font-mono font-semibold tabular-nums text-stone-900 border-r border-[#E5E2DC]">
                           {t.quantityBoxes.toLocaleString('en-IN')}
                         </td>
                         <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -918,6 +986,29 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               </tbody>
             </table>
           </div>
+          {totalTransferPages > 1 && (
+            <div className="flex items-center justify-between border-t border-[#E5E2DC] bg-[#FAF9F6] px-4 py-2 text-xs">
+              <span className="text-stone-500">
+                Page {safeTransferPage} / {totalTransferPages} ({transfers.length})
+              </span>
+              <div className="inline-flex items-center gap-1">
+                <button
+                  onClick={() => setTransfersPage((p) => Math.max(1, p - 1))}
+                  disabled={safeTransferPage === 1}
+                  className="inline-flex items-center rounded-lg border border-[#E5E2DC] bg-white px-2 py-1 font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => setTransfersPage((p) => Math.min(totalTransferPages, p + 1))}
+                  disabled={safeTransferPage === totalTransferPages}
+                  className="inline-flex items-center rounded-lg border border-[#E5E2DC] bg-white px-2 py-1 font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
@@ -934,36 +1025,38 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             </button>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-xs border-collapse">
               <thead className="bg-[#F8F7F4] text-[11px] uppercase tracking-wider text-stone-500 border-b border-[#E5E2DC]">
                 <tr>
-                  <th className="px-4 py-2.5 font-semibold">Slip No</th>
-                  <th className="px-3 py-2.5 font-semibold">Branch</th>
-                  <th className="px-3 py-2.5 font-semibold text-right">Boxes</th>
-                  <th className="px-3 py-2.5 font-semibold text-right">Amount</th>
+                  <th className="px-4 py-2.5 font-semibold border-r border-[#E5E2DC]">Slip No</th>
+                  <th className="px-3 py-2.5 font-semibold border-r border-[#E5E2DC]">Branch</th>
+                  <th className="px-3 py-2.5 font-semibold text-right border-r border-[#E5E2DC]">Boxes</th>
+                  <th className="px-3 py-2.5 font-semibold text-right border-r border-[#E5E2DC]">Amount</th>
                   <th className="px-4 py-2.5 font-semibold text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
-                {slips.length === 0 ? (
+              <tbody className="divide-y divide-[#E5E2DC]">
+                {paginatedSlips.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-6 text-center text-stone-500">
                       No small slips yet.
                     </td>
                   </tr>
                 ) : (
-                  slips.slice(0, 5).map((s) => {
+                  paginatedSlips.map((s) => {
                     const branch = branches.find((b) => b.id === s.branchId);
                     return (
                       <tr key={s.id} className="hover:bg-[#F8F7F4]/70 transition-colors">
-                        <td className="px-4 py-3 font-mono font-semibold text-stone-900 whitespace-nowrap">
+                        <td className="px-4 py-3 font-mono font-semibold text-stone-900 whitespace-nowrap border-r border-[#E5E2DC]">
                           {s.slipNo}
                         </td>
-                        <td className="px-3 py-3 font-mono text-stone-700">{branch?.code}</td>
-                        <td className="px-3 py-3 text-right font-mono tabular-nums text-stone-700">
+                        <td className="px-3 py-3 font-mono text-stone-700 border-r border-[#E5E2DC]">
+                          {branch?.code}
+                        </td>
+                        <td className="px-3 py-3 text-right font-mono tabular-nums text-stone-700 border-r border-[#E5E2DC]">
                           {s.quantityBoxes}
                         </td>
-                        <td className="px-3 py-3 text-right font-mono font-semibold tabular-nums text-stone-900">
+                        <td className="px-3 py-3 text-right font-mono font-semibold tabular-nums text-stone-900 border-r border-[#E5E2DC]">
                           ₹{s.totalAmount.toLocaleString('en-IN')}
                         </td>
                         <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -986,6 +1079,29 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               </tbody>
             </table>
           </div>
+          {totalSlipPages > 1 && (
+            <div className="flex items-center justify-between border-t border-[#E5E2DC] bg-[#FAF9F6] px-4 py-2 text-xs">
+              <span className="text-stone-500">
+                Page {safeSlipPage} / {totalSlipPages} ({slips.length})
+              </span>
+              <div className="inline-flex items-center gap-1">
+                <button
+                  onClick={() => setSlipsPage((p) => Math.max(1, p - 1))}
+                  disabled={safeSlipPage === 1}
+                  className="inline-flex items-center rounded-lg border border-[#E5E2DC] bg-white px-2 py-1 font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => setSlipsPage((p) => Math.min(totalSlipPages, p + 1))}
+                  disabled={safeSlipPage === totalSlipPages}
+                  className="inline-flex items-center rounded-lg border border-[#E5E2DC] bg-white px-2 py-1 font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
       )}
