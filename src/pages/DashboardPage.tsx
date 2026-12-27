@@ -30,7 +30,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const { branches, products, inventory, transfers, slips, bills, payments, auditLogs, activeBranch, activeUser } =
     useErp();
 
-  const [viewMode, setViewMode] = useState<'overview' | 'branches' | 'matrix'>('overview');
+  const [viewMode, setViewMode] = useState<'overview' | 'branches' | 'matrix' | 'summary'>('overview');
   const [branchSearch, setBranchSearch] = useState('');
   const [branchSort, setBranchSort] = useState<'stock_desc' | 'stock_asc' | 'name_asc'>('stock_desc');
   const [branchPage, setBranchPage] = useState(1);
@@ -205,6 +205,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         >
           Stock Matrix
         </button>
+        <button
+          onClick={() => setViewMode('summary')}
+          className={`rounded-xl px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+            viewMode === 'summary'
+              ? 'bg-[#C26A1B] text-white shadow-xs'
+              : 'border border-[#E5E2DC] bg-white text-stone-700 hover:bg-stone-50'
+          }`}
+        >
+          Ledger & Summary
+        </button>
       </div>
 
       {/* Branches Section (Image 2 Style — shown in Overview & Branch View for HO Admin) */}
@@ -362,8 +372,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         </div>
       )}
 
-      {/* KPI Cards (shown in Overview) */}
-      {viewMode === 'overview' && (
+      {/* Ledger & Financial Summary Tab (Detailed KPIs + Branch Breakdown + Overdue & Collections) */}
+      {viewMode === 'summary' && (
+      <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div
           onClick={() => setViewMode('matrix')}
@@ -492,6 +503,171 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Detailed Branch-Wise Financial Breakdown */}
+      <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E2DC] bg-[#FAF9F6] px-5 py-3.5">
+          <div>
+            <h3 className="text-sm font-bold text-stone-900">
+              Branch-Wise Financial &amp; Collection Summary
+            </h3>
+            <p className="text-[11px] text-stone-500">
+              Pending slips, final bill receivables, and cash/bank collections per location
+            </p>
+          </div>
+          <span className="rounded-full bg-stone-100 px-2.5 py-1 text-[11px] font-semibold text-stone-700">
+            Total Due: ₹{(pendingSlipTotal + totalReceivable).toLocaleString('en-IN')}
+          </span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#F8F7F4] text-[11px] uppercase tracking-wider text-stone-500 border-b border-[#E5E2DC]">
+              <tr>
+                <th className="px-5 py-2.5 font-semibold">Location</th>
+                <th className="px-3.5 py-2.5 font-semibold text-right">Stock (Boxes)</th>
+                <th className="px-3.5 py-2.5 font-semibold text-right">Pending Slips</th>
+                <th className="px-3.5 py-2.5 font-semibold text-right">Final Receivable</th>
+                <th className="px-3.5 py-2.5 font-semibold text-right">Cash Collected</th>
+                <th className="px-3.5 py-2.5 font-semibold text-right">Bank Collected</th>
+                <th className="px-5 py-2.5 font-semibold text-right bg-stone-100/70 text-stone-800">Total Due</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {(isHO ? branches : [activeBranch]).map((b) => {
+                const brPending = slips
+                  .filter((s) => s.branchId === b.id && s.status === 'pending')
+                  .reduce((sum, s) => sum + s.totalAmount, 0);
+                const brReceivable = bills
+                  .filter((bill) => bill.branchId === b.id)
+                  .reduce((sum, bill) => sum + Math.max(0, bill.totalAmount - bill.paidAmount), 0);
+                const brCash = payments
+                  .filter((p) => p.branchId === b.id && p.paymentMode === 'cash')
+                  .reduce((sum, p) => sum + p.amount, 0);
+                const brBank = payments
+                  .filter((p) => p.branchId === b.id && p.paymentMode !== 'cash')
+                  .reduce((sum, p) => sum + p.amount, 0);
+                const brDue = brPending + brReceivable;
+                return (
+                  <tr key={b.id} className="hover:bg-[#F8F7F4]/60">
+                    <td className="px-5 py-3">
+                      <span className="font-mono font-bold text-stone-900 mr-1.5">{b.code}</span>
+                      <span className="text-stone-600">{b.city}</span>
+                    </td>
+                    <td className="px-3.5 py-3 text-right font-mono tabular-nums text-stone-700">
+                      {getBranchTotal(b.id).toLocaleString('en-IN')}
+                    </td>
+                    <td className="px-3.5 py-3 text-right font-mono tabular-nums text-amber-800">
+                      ₹{brPending.toLocaleString('en-IN')}
+                    </td>
+                    <td className="px-3.5 py-3 text-right font-mono tabular-nums text-rose-700">
+                      ₹{brReceivable.toLocaleString('en-IN')}
+                    </td>
+                    <td className="px-3.5 py-3 text-right font-mono tabular-nums text-emerald-700">
+                      ₹{brCash.toLocaleString('en-IN')}
+                    </td>
+                    <td className="px-3.5 py-3 text-right font-mono tabular-nums text-sky-700">
+                      ₹{brBank.toLocaleString('en-IN')}
+                    </td>
+                    <td className="px-5 py-3 text-right font-mono font-bold tabular-nums text-stone-900 bg-stone-50/70">
+                      ₹{brDue.toLocaleString('en-IN')}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Unpaid / Overdue Bills & Recent Collections */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-[0_1px_2px_rgba(24,34,29,0.04)]">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-bold text-stone-900 flex items-center gap-2">
+              <Clock className="w-4 h-4 text-rose-600" />
+              Open &amp; Overdue Final Bills
+            </h3>
+            <button
+              onClick={() => onNavigate('billing')}
+              className="text-xs font-semibold text-[#C26A1B] hover:underline cursor-pointer"
+            >
+              View All Bills →
+            </button>
+          </div>
+          <div className="space-y-2">
+            {bills.filter((b) => b.totalAmount - b.paidAmount > 0).length === 0 ? (
+              <div className="text-xs text-stone-500 py-4 text-center">All final bills are settled.</div>
+            ) : (
+              bills
+                .filter((b) => b.totalAmount - b.paidAmount > 0)
+                .slice(0, 5)
+                .map((b) => {
+                  const due = Math.max(0, b.totalAmount - b.paidAmount);
+                  const isOverdue = b.dueDate && new Date(b.dueDate) < new Date();
+                  return (
+                    <div
+                      key={b.id}
+                      className="flex items-center justify-between rounded-xl border border-stone-100 bg-[#F8F7F4]/70 px-3.5 py-2.5 text-xs"
+                    >
+                      <div>
+                        <span className="font-mono font-semibold text-stone-900">{b.billNo}</span>
+                        <span className="text-stone-500 ml-2">Due: {b.dueDate || '—'}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {isOverdue && (
+                          <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
+                            Overdue
+                          </span>
+                        )}
+                        <span className="font-mono font-bold text-stone-900">
+                          ₹{due.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })
+            )}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-[0_1px_2px_rgba(24,34,29,0.04)]">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-bold text-stone-900 flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-emerald-700" />
+              Recent Cash &amp; Bank Collections
+            </h3>
+            <button
+              onClick={() => onNavigate('payments')}
+              className="text-xs font-semibold text-[#C26A1B] hover:underline cursor-pointer"
+            >
+              Record Payment →
+            </button>
+          </div>
+          <div className="space-y-2">
+            {payments.length === 0 ? (
+              <div className="text-xs text-stone-500 py-4 text-center">No collections recorded yet.</div>
+            ) : (
+              payments.slice(0, 5).map((p) => (
+                <div
+                  key={p.id}
+                  className="flex items-center justify-between rounded-xl border border-stone-100 bg-[#F8F7F4]/70 px-3.5 py-2.5 text-xs"
+                >
+                  <div>
+                    <span className="font-mono font-semibold text-stone-900">{p.paymentNo}</span>
+                    <span className="text-stone-500 ml-2 capitalize">
+                      {p.paymentMode.replace('_', ' ')}
+                    </span>
+                  </div>
+                  <span className="font-mono font-bold text-emerald-800">
+                    +₹{p.amount.toLocaleString('en-IN')}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
       </div>
       )}
 
