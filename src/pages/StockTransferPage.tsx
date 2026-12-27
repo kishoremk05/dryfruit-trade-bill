@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRightLeft, CheckCircle2, PackagePlus, Send, Truck } from 'lucide-react';
+import { ArrowRightLeft, CheckCircle2, Send, Truck } from 'lucide-react';
 import { useErp } from '../context/ErpContext';
 
 export const StockTransferPage: React.FC = () => {
@@ -12,14 +12,9 @@ export const StockTransferPage: React.FC = () => {
     activeUser,
     dispatchStockTransfer,
     receiveStockTransfer,
-    addHoStockInward,
   } = useErp();
 
   const isHoAdmin = activeUser.role === 'ho_admin';
-
-  const [inwardProductId, setInwardProductId] = useState('');
-  const [inwardQty, setInwardQty] = useState(1000);
-  const [inwardNotes, setInwardNotes] = useState('');
 
   const [fromBranchId, setFromBranchId] = useState('');
   const [toBranchId, setToBranchId] = useState('');
@@ -33,7 +28,6 @@ export const StockTransferPage: React.FC = () => {
   const effectiveToId =
     toBranchId || branches.find((b) => !b.isHeadOffice)?.id || branches[1]?.id || '';
   const effectiveProductId = productId || products[0]?.id || '';
-  const effectiveInwardProductId = inwardProductId || products[0]?.id || '';
 
   const availableInSource =
     inventory.find((i) => i.branchId === effectiveFromId && i.productId === effectiveProductId)
@@ -55,17 +49,6 @@ export const StockTransferPage: React.FC = () => {
   const handleReceive = async (transferId: string) => {
     const res = await receiveStockTransfer(transferId);
     setFeedback({ ok: res.ok, text: res.message });
-  };
-
-  const handleInward = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = await addHoStockInward({
-      productId: effectiveInwardProductId,
-      quantityBoxes: inwardQty,
-      notes: inwardNotes,
-    });
-    setFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) setInwardNotes('');
   };
 
   return (
@@ -96,12 +79,10 @@ export const StockTransferPage: React.FC = () => {
       )}
 
       {isHoAdmin && (
-        <>
-          {/* Dispatch Form (HO Admin Only) */}
-          <form
-            onSubmit={handleDispatch}
-            className="rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-[0_1px_2px_rgba(24,34,29,0.04)] space-y-4"
-          >
+        <form
+          onSubmit={handleDispatch}
+          className="rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-[0_1px_2px_rgba(24,34,29,0.04)] space-y-4"
+        >
         <h3 className="text-sm font-bold text-stone-900 flex items-center gap-2">
           <Send className="w-4 h-4 text-[#C26A1B]" />
           New Stock Dispatch
@@ -187,49 +168,6 @@ export const StockTransferPage: React.FC = () => {
           </button>
         </div>
       </form>
-
-      {/* Head Office Stock Inward */}
-      <form
-        onSubmit={handleInward}
-        className="rounded-xl border border-stone-200 bg-stone-50/70 p-4 flex flex-wrap items-end gap-3"
-      >
-        <div className="flex items-center gap-2 text-xs font-semibold text-stone-800 mr-2 self-center">
-          <PackagePlus className="w-4 h-4 text-emerald-700" />
-          HO Stock Inward (Purchase):
-        </div>
-        <select
-          value={effectiveInwardProductId}
-          onChange={(e) => setInwardProductId(e.target.value)}
-          className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs"
-        >
-          {products.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-        <input
-          type="number"
-          min={1}
-          value={inwardQty}
-          onChange={(e) => setInwardQty(Number(e.target.value))}
-          className="w-28 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-mono"
-        />
-        <input
-          type="text"
-          placeholder="Supplier / Lot notes"
-          value={inwardNotes}
-          onChange={(e) => setInwardNotes(e.target.value)}
-          className="flex-1 min-w-[180px] rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs"
-        />
-        <button
-          type="submit"
-          className="rounded-lg bg-emerald-700 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-800"
-        >
-          + Add to HO Stock
-        </button>
-      </form>
-        </>
       )}
 
       {/* Transfer List */}

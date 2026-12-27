@@ -25,8 +25,10 @@ export const SmallSlipsPage: React.FC = () => {
   );
   const [customerId, setCustomerId] = useState('');
   const [productId, setProductId] = useState('');
-  const [quantityBoxes, setQuantityBoxes] = useState(10);
-  const [ratePerBox, setRatePerBox] = useState<number | null>(null);
+  const [quantityBoxes, setQuantityBoxes] = useState(1);
+  const [weightPerBoxKg, setWeightPerBoxKg] = useState<number | null>(null);
+  const [priceMode, setPriceMode] = useState<'per_kg' | 'per_box'>('per_kg');
+  const [rateValue, setRateValue] = useState<number | null>(null);
   const [saleType, setSaleType] = useState<'cash' | 'credit'>('credit');
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [cancelTargetId, setCancelTargetId] = useState<string | null>(null);
@@ -44,7 +46,18 @@ export const SmallSlipsPage: React.FC = () => {
     branchId || branches.find((b) => !b.isHeadOffice)?.id || branches[0]?.id || '';
   const effectiveProductId = productId || products[0]?.id || '';
   const activeProduct = products.find((p) => p.id === effectiveProductId);
-  const effectiveRate = ratePerBox ?? activeProduct?.defaultRatePerBox ?? 0;
+  const effectiveWeight = weightPerBoxKg ?? activeProduct?.weightPerBoxKg ?? 15;
+  const totalWeightKg = Number((quantityBoxes * effectiveWeight).toFixed(2));
+  const defaultPerKg = activeProduct
+    ? Number((activeProduct.defaultRatePerBox / (activeProduct.weightPerBoxKg || 15)).toFixed(2))
+    : 280;
+  const effectiveRateInput =
+    rateValue ?? (priceMode === 'per_kg' ? defaultPerKg : activeProduct?.defaultRatePerBox ?? 4200);
+  const effectiveRatePerBox =
+    priceMode === 'per_kg'
+      ? Number((effectiveRateInput * effectiveWeight).toFixed(2))
+      : effectiveRateInput;
+  const effectiveSlipTotal = Number((quantityBoxes * effectiveRatePerBox).toFixed(2));
 
   const selectedStock =
     inventory.find((i) => i.branchId === effectiveBranchId && i.productId === effectiveProductId)
@@ -58,7 +71,14 @@ export const SmallSlipsPage: React.FC = () => {
   const handleProductChange = (newProdId: string) => {
     setProductId(newProdId);
     const p = products.find((x) => x.id === newProdId);
-    if (p) setRatePerBox(p.defaultRatePerBox);
+    if (p) {
+      setWeightPerBoxKg(p.weightPerBoxKg);
+      if (priceMode === 'per_box') {
+        setRateValue(p.defaultRatePerBox);
+      } else {
+        setRateValue(Number((p.defaultRatePerBox / (p.weightPerBoxKg || 15)).toFixed(2)));
+      }
+    }
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -68,7 +88,8 @@ export const SmallSlipsPage: React.FC = () => {
       customerId: effectiveCustomerId,
       productId: effectiveProductId,
       quantityBoxes,
-      ratePerBox: effectiveRate,
+      weightPerBoxKg: effectiveWeight,
+      ratePerBox: effectiveRatePerBox,
       saleType,
     });
     setFeedback({ ok: res.ok, text: res.message });
@@ -228,31 +249,68 @@ export const SmallSlipsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        <div className="grid grid-cols-2 md:grid-cols-6 gap-4 items-end">
           <div>
             <label className="block text-xs font-medium text-stone-600 mb-1">Quantity (Boxes)</label>
             <input
               type="number"
               min={1}
-              value={quantityBoxes}
-              onChange={(e) => setQuantityBoxes(Number(e.target.value))}
+              value={quantityBoxes || ''}
+              onChange={(e) =>
+                setQuantityBoxes(e.target.value === '' ? 0 : Math.max(1, Number(e.target.value)))
+              }
               className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm font-mono"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-stone-600 mb-1">Rate / Box (₹)</label>
+            <label className="block text-xs font-medium text-stone-600 mb-1">Wt / Box (kg)</label>
             <input
               type="number"
-              min={1}
-              value={effectiveRate}
-              onChange={(e) => setRatePerBox(Number(e.target.value))}
+              min={0.1}
+              step="0.1"
+              value={effectiveWeight}
+              onChange={(e) => setWeightPerBoxKg(Number(e.target.value))}
+              className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm font-mono"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-stone-600 mb-1">Price By</label>
+            <select
+              value={priceMode}
+              onChange={(e) => {
+                const next = e.target.value as 'per_kg' | 'per_box';
+                setPriceMode(next);
+                if (next === 'per_box') {
+                  setRateValue(Number((effectiveRateInput * effectiveWeight).toFixed(2)));
+                } else {
+                  setRateValue(Number((effectiveRateInput / (effectiveWeight || 1)).toFixed(2)));
+                }
+              }}
+              className="w-full rounded-lg border border-stone-300 bg-white px-2.5 py-2 text-xs"
+            >
+              <option value="per_kg">Rate / kg (₹)</option>
+              <option value="per_box">Rate / Box (₹)</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-stone-600 mb-1">
+              {priceMode === 'per_kg' ? 'Rate / kg (₹)' : 'Rate / Box (₹)'}
+            </label>
+            <input
+              type="number"
+              min={0.01}
+              step="0.01"
+              value={effectiveRateInput || ''}
+              onChange={(e) => setRateValue(Number(e.target.value))}
               className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm font-mono"
             />
           </div>
           <div className="rounded-lg bg-stone-50 border border-stone-200 px-3 py-2">
-            <div className="text-[11px] text-stone-500">Slip Amount</div>
+            <div className="text-[11px] text-stone-500">
+              Total: <span className="font-mono font-semibold">{totalWeightKg} kg</span>
+            </div>
             <div className="font-mono text-base font-bold text-stone-900">
-              ₹{(quantityBoxes * effectiveRate).toLocaleString('en-IN')}
+              ₹{effectiveSlipTotal.toLocaleString('en-IN')}
             </div>
           </div>
           <button
@@ -402,7 +460,12 @@ export const SmallSlipsPage: React.FC = () => {
                     <td className="px-4 py-3 text-xs font-semibold">{branch?.code}</td>
                     <td className="px-4 py-3 text-xs">{cust?.name}</td>
                     <td className="px-4 py-3 text-xs">{prod?.name}</td>
-                    <td className="px-4 py-3 text-right font-mono tabular-nums">{s.quantityBoxes}</td>
+                    <td className="px-4 py-3 text-right font-mono tabular-nums">
+                      {s.quantityBoxes}
+                      <div className="text-[10px] text-stone-400">
+                        {s.totalWeightKg ?? s.quantityBoxes * (prod?.weightPerBoxKg ?? 15)} kg
+                      </div>
+                    </td>
                     <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums">
                       ₹{s.totalAmount.toLocaleString('en-IN')}
                     </td>
@@ -485,7 +548,7 @@ export const SmallSlipsPage: React.FC = () => {
               </div>
               <div className="flex justify-between mt-1">
                 <span>
-                  {previewSlip.quantityBoxes} boxes × ₹{previewSlip.ratePerBox.toLocaleString('en-IN')}
+                  {previewSlip.quantityBoxes} boxes ({previewSlip.totalWeightKg ?? previewSlip.quantityBoxes * 15} kg) × ₹{previewSlip.ratePerBox.toLocaleString('en-IN')}
                 </span>
                 <span className="font-bold">₹{previewSlip.totalAmount.toLocaleString('en-IN')}</span>
               </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Activity,
   ArrowRight,
   ArrowRightLeft,
   Boxes,
@@ -17,7 +18,7 @@ interface DashboardPageProps {
 }
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
-  const { branches, products, inventory, transfers, slips, bills, payments, activeBranch, activeUser } =
+  const { branches, products, inventory, transfers, slips, bills, payments, auditLogs, activeBranch, activeUser } =
     useErp();
 
   const isHO = activeUser.role === 'ho_admin';
@@ -387,6 +388,34 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           </div>
         </div>
       </div>
+
+      {/* Live Branch Activity Feed (HO Admin) */}
+      {isHO && (
+        <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
+          <div className="border-b border-[#E5E2DC] px-5 py-3.5 flex items-center justify-between">
+            <h3 className="text-sm font-bold text-stone-900 flex items-center gap-2">
+              <Activity className="w-4 h-4 text-[#C26A1B]" />
+              Live Branch Activity Feed ({auditLogs.length} events)
+            </h3>
+          </div>
+          <div className="divide-y divide-stone-100 max-h-60 overflow-y-auto">
+            {auditLogs.slice(0, 12).map((log) => (
+              <div key={log.id} className="px-5 py-2.5 flex items-center justify-between text-xs">
+                <div>
+                  <span className="inline-block rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-stone-700 mr-2">
+                    {log.branchCode}
+                  </span>
+                  <span className="font-mono font-semibold text-[#C26A1B] mr-2">[{log.action}]</span>
+                  <span className="text-stone-800">{log.details}</span>
+                </div>
+                <div className="text-right text-stone-500 shrink-0 ml-4 font-mono text-[11px]">
+                  {new Date(log.createdAt).toLocaleTimeString('en-IN')}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

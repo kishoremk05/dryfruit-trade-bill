@@ -1,6 +1,6 @@
 export type BranchCode = string;
 
-export type UserRole = 'ho_admin' | 'branch_manager' | 'billing_operator' | 'accountant';
+export type UserRole = 'ho_admin' | 'branch_manager';
 
 export interface PermissionSet {
   stock_transfer: boolean;
@@ -89,6 +89,8 @@ export interface SmallSlip {
   customerId: string;
   productId: string;
   quantityBoxes: number;
+  weightPerBoxKg?: number;
+  totalWeightKg?: number;
   ratePerBox: number;
   totalAmount: number;
   saleType: SaleType;
@@ -97,6 +99,23 @@ export interface SmallSlip {
   synced: boolean;
   createdBy: string;
   createdAt: string;
+}
+
+export interface HoPurchase {
+  id: string;
+  purchaseNo: string;
+  supplierName: string;
+  supplierBillNo?: string;
+  branchId: string;
+  productId: string;
+  quantityBoxes: number;
+  weightPerBoxKg: number;
+  totalWeightKg: number;
+  ratePerBox: number;
+  totalAmount: number;
+  notes?: string;
+  purchasedBy: string;
+  purchasedAt: string;
 }
 
 export type BillType = 'cash_bill' | 'tax_invoice';

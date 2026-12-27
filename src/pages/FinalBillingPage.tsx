@@ -1,30 +1,44 @@
 import React, { useState } from 'react';
-import { Eye, FileCheck2, FileText, Printer } from 'lucide-react';
+import { Eye, FileCheck2, FileText, Pencil, Printer } from 'lucide-react';
 import { useErp } from '../context/ErpContext';
 import type { BillType, FinalBill, PaymentMode } from '../types/erp';
 import { calculateBillTotals, formatInr, splitCgstSgst } from '../utils/erpCalculations';
 
 export const FinalBillingPage: React.FC = () => {
-  const { slips, bills, branches, customers, convertSlipsToFinalBill, generateEWayBill } = useErp();
+  const {
+    slips,
+    bills,
+    branches,
+    customers,
+    convertSlipsToFinalBill,
+    updateFinalBill,
+    generateEWayBill,
+  } = useErp();
 
   const pendingSlips = slips.filter((s) => s.status === 'pending');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [billType, setBillType] = useState<BillType>('tax_invoice');
+  const [customSubtotal, setCustomSubtotal] = useState<number | null>(null);
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('bank_transfer');
   const [payAmount, setPayAmount] = useState<number>(0);
   const [referenceNo, setReferenceNo] = useState('');
   const [eWayBillNo, setEWayBillNo] = useState('');
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [previewBill, setPreviewBill] = useState<FinalBill | null>(null);
+  const [editingBill, setEditingBill] = useState<FinalBill | null>(null);
+  const [editSubtotal, setEditSubtotal] = useState<number>(0);
 
   const toggleSlip = (id: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+    setSelectedIds((prev) => {
+      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+      setCustomSubtotal(null);
+      return next;
+    });
   };
 
   const selectedSlips = pendingSlips.filter((s) => selectedIds.includes(s.id));
-  const subtotal = selectedSlips.reduce((sum, s) => sum + s.totalAmount, 0);
+  const slipSubtotal = selectedSlips.reduce((sum, s) => sum + s.totalAmount, 0);
+  const subtotal = customSubtotal ?? slipSubtotal;
   const { gstAmount: gst, totalAmount: grandTotal } = calculateBillTotals(subtotal, billType);
 
   const handleConvert = async (e: React.FormEvent) => {
@@ -32,6 +46,7 @@ export const FinalBillingPage: React.FC = () => {
     const res = await convertSlipsToFinalBill({
       slipIds: selectedIds,
       billType,
+      customSubtotal: subtotal !== slipSubtotal ? subtotal : undefined,
       paymentMode: payAmount > 0 ? paymentMode : undefined,
       payAmount,
       referenceNo,
@@ -40,10 +55,18 @@ export const FinalBillingPage: React.FC = () => {
     setFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
       setSelectedIds([]);
+      setCustomSubtotal(null);
       setPayAmount(0);
       setReferenceNo('');
       setEWayBillNo('');
     }
+  };
+
+  const handleSaveEditBill = async () => {
+    if (!editingBill) return;
+    const res = await updateFinalBill(editingBill.id, editSubtotal);
+    setFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) setEditingBill(null);
   };
 
   return (
@@ -161,10 +184,18 @@ export const FinalBillingPage: React.FC = () => {
             </div>
           )}
 
-          <div className="rounded-lg bg-stone-50 border border-stone-200 p-3 space-y-1 text-xs">
-            <div className="flex justify-between">
-              <span className="text-stone-500">Subtotal:</span>
-              <span className="font-mono">{formatInr(subtotal)}</span>
+          <div className="rounded-lg bg-stone-50 border border-stone-200 p-3 space-y-2 text-xs">
+            <div className="flex justify-between items-center gap-2">
+              <span className="text-stone-600 font-medium">Invoice Taxable Amount (₹):</span>
+              <input
+                type="number"
+                min={0}
+                step="0.01"
+                disabled={selectedIds.length === 0}
+                value={subtotal || ''}
+                onChange={(e) => setCustomSubtotal(e.target.value === '' ? 0 : Number(e.target.value))}
+                className="w-28 rounded border border-stone-300 bg-white px-2 py-1 text-right font-mono font-semibold"
+              />
             </div>
             <div className="flex justify-between">
               <span className="text-stone-500">GST (5%):</span>
@@ -309,6 +340,15 @@ export const FinalBillingPage: React.FC = () => {
                         </button>
                       )}
                       <button
+                        onClick={() => {
+                          setEditingBill(b);
+                          setEditSubtotal(b.subtotal);
+                        }}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-stone-700 hover:underline"
+                      >
+                        <Pencil className="w-3 h-3" /> Edit
+                      </button>
+                      <button
                         onClick={() => setPreviewBill(b)}
                         className="inline-flex items-center gap-1 text-xs font-medium text-amber-800 hover:underline"
                       >
@@ -322,6 +362,52 @@ export const FinalBillingPage: React.FC = () => {
           </table>
         </div>
       </div>
+
+      {/* Edit Final Bill Modal */}
+      {editingBill && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+            <div className="text-sm font-bold text-stone-900">
+              Edit Invoice Amount — {editingBill.billNo}
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-stone-600 mb-1">
+                New Taxable Amount (₹)
+              </label>
+              <input
+                type="number"
+                min={1}
+                step="0.01"
+                value={editSubtotal || ''}
+                onChange={(e) => setEditSubtotal(Number(e.target.value))}
+                className="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm font-mono"
+              />
+              {editingBill.billType === 'tax_invoice' && (
+                <p className="text-[11px] text-stone-500 mt-1">
+                  New Total with 5% GST:{' '}
+                  <strong className="font-mono">
+                    {formatInr(calculateBillTotals(editSubtotal, 'tax_invoice').totalAmount)}
+                  </strong>
+                </p>
+              )}
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setEditingBill(null)}
+                className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium text-stone-700"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSaveEditBill}
+                className="rounded-lg bg-[#C26A1B] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#A85814]"
+              >
+                Save Invoice
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Printable A4 GST Tax Invoice / Cash Bill Modal */}
       {previewBill && (

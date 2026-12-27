@@ -9,6 +9,7 @@ export interface OfflineSlipQueueItem {
   customerId: string;
   productId: string;
   quantityBoxes: number;
+  weightPerBoxKg?: number;
   ratePerBox: number;
   saleType: SaleType;
   createdBy: string;

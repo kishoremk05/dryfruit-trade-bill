@@ -24,6 +24,7 @@ import type {
   Customer,
   FinalBill,
   FinalLedgerEntry,
+  HoPurchase,
   Payment,
   PaymentMode,
   PendingSlipLedgerEntry,
@@ -48,6 +49,7 @@ interface PersistedState {
   payments: Payment[];
   pendingLedger: PendingSlipLedgerEntry[];
   finalLedger: FinalLedgerEntry[];
+  hoPurchases: HoPurchase[];
   auditLogs: AuditLog[];
   activeUserId: string;
 }
@@ -65,6 +67,7 @@ function getEmptyProductionState(): PersistedState {
     payments: [],
     pendingLedger: [],
     finalLedger: [],
+    hoPurchases: [],
     auditLogs: [],
     activeUserId: '',
   };
@@ -83,6 +86,7 @@ function getDefaultDemoState(): PersistedState {
     payments: INITIAL_PAYMENTS,
     pendingLedger: INITIAL_PENDING_LEDGER,
     finalLedger: INITIAL_FINAL_LEDGER,
+    hoPurchases: [],
     auditLogs: INITIAL_AUDIT_LOGS,
     activeUserId: INITIAL_USERS[0].id,
   };
@@ -142,6 +146,7 @@ interface ErpContextValue extends PersistedState {
     customerId: string;
     productId: string;
     quantityBoxes: number;
+    weightPerBoxKg?: number;
     ratePerBox: number;
     saleType: SaleType;
   }) => Promise<ActionResult>;
@@ -149,10 +154,21 @@ interface ErpContextValue extends PersistedState {
   convertSlipsToFinalBill: (params: {
     slipIds: string[];
     billType: BillType;
+    customSubtotal?: number;
     paymentMode?: PaymentMode;
     payAmount?: number;
     referenceNo?: string;
     eWayBillNo?: string;
+  }) => Promise<ActionResult>;
+  updateFinalBill: (billId: string, newSubtotal: number) => Promise<ActionResult>;
+  recordHoPurchase: (params: {
+    supplierName: string;
+    supplierBillNo?: string;
+    productId: string;
+    quantityBoxes: number;
+    weightPerBoxKg: number;
+    ratePerBox: number;
+    notes?: string;
   }) => Promise<ActionResult>;
   recordPayment: (params: {
     billId: string;
@@ -194,7 +210,7 @@ const FALLBACK_USER: BranchUser = {
   email: '',
   branchId: '',
   branchCode: 'HO',
-  role: 'billing_operator',
+  role: 'branch_manager',
   permissions: {
     stock_transfer: false,
     small_slip: false,
@@ -246,6 +262,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       payRes,
       plRes,
       flRes,
+      purRes,
       audRes,
       profRes,
     ] = await Promise.all([
@@ -272,6 +289,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       supabase.from('payments').select('*').order('received_at', { ascending: false }),
       supabase.from('pending_slip_ledger').select('*').order('created_at', { ascending: false }),
       supabase.from('final_ledger').select('*').order('created_at', { ascending: false }),
+      supabase.from('ho_purchases').select('*').order('purchased_at', { ascending: false }),
       supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(150),
       supabase
         .from('profiles')
@@ -345,6 +363,8 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       customerId: s.customer_id,
       productId: s.product_id,
       quantityBoxes: Number(s.quantity_boxes),
+      weightPerBoxKg: s.weight_per_box_kg !== undefined ? Number(s.weight_per_box_kg) : undefined,
+      totalWeightKg: s.total_weight_kg !== undefined ? Number(s.total_weight_kg) : undefined,
       ratePerBox: Number(s.rate_per_box),
       totalAmount: Number(s.total_amount),
       saleType: s.sale_type,
@@ -417,6 +437,23 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdAt: e.created_at,
     }));
 
+    const mappedPurchases: HoPurchase[] = (purRes.data || []).map((p) => ({
+      id: p.id,
+      purchaseNo: p.purchase_no,
+      supplierName: p.supplier_name,
+      supplierBillNo: p.supplier_bill_no || undefined,
+      branchId: p.branch_id,
+      productId: p.product_id,
+      quantityBoxes: Number(p.quantity_boxes),
+      weightPerBoxKg: Number(p.weight_per_box_kg),
+      totalWeightKg: Number(p.total_weight_kg),
+      ratePerBox: Number(p.rate_per_box),
+      totalAmount: Number(p.total_amount),
+      notes: p.notes || undefined,
+      purchasedBy: p.purchased_by,
+      purchasedAt: p.purchased_at,
+    }));
+
     const mappedAudit: AuditLog[] = (audRes.data || []).map((a) => ({
       id: a.id,
       tableName: a.table_name,
@@ -471,6 +508,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       payments: mappedPayments,
       pendingLedger: mappedPendingLedger,
       finalLedger: mappedFinalLedger,
+      hoPurchases: mappedPurchases,
       auditLogs: mappedAudit,
       users: mappedUsers,
       activeUserId: userId || prev.activeUserId,
@@ -764,6 +802,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     customerId,
     productId,
     quantityBoxes,
+    weightPerBoxKg,
     ratePerBox,
     saleType,
   }) => {
@@ -775,10 +814,13 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     const branch = state.branches.find((b) => b.id === branchId);
     const customer = state.customers.find((c) => c.id === customerId);
+    const product = state.products.find((p) => p.id === productId);
     if (!branch || !customer) {
       return { ok: false, message: 'Select a valid branch and customer first.' };
     }
 
+    const wtPerBox = weightPerBoxKg ?? product?.weightPerBoxKg ?? 15;
+    const totalWeightKg = Number((quantityBoxes * wtPerBox).toFixed(2));
     const now = new Date().toISOString();
     const seq = String(state.slips.filter((s) => s.branchId === branchId).length + 1).padStart(4, '0');
     const randSuffix = Math.random().toString(36).slice(2, 5).toUpperCase();
@@ -786,7 +828,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ? `${branch.code}-OFF-${seq}-${randSuffix}`
       : `${branch.code}-SL-${new Date().getFullYear()}-${seq}-${randSuffix}`;
     const clientOfflineId = `off-${Date.now()}-${randSuffix}`;
-    const totalAmount = quantityBoxes * ratePerBox;
+    const totalAmount = Number((quantityBoxes * ratePerBox).toFixed(2));
 
     if (!isEffectiveOffline && isSupabaseConfigured && supabase) {
       const { error } = await supabase.rpc('create_small_slip', {
@@ -799,6 +841,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         p_rate_per_box: ratePerBox,
         p_sale_type: saleType,
         p_created_by: activeUser.name,
+        p_weight_per_box_kg: wtPerBox,
       });
       if (error) return { ok: false, message: friendlyError(error.message) };
       await hydrateAllFromSupabase();
@@ -813,6 +856,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         customerId,
         productId,
         quantityBoxes,
+        weightPerBoxKg: wtPerBox,
         ratePerBox,
         saleType,
         createdBy: activeUser.name,
@@ -839,6 +883,8 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           customerId,
           productId,
           quantityBoxes,
+          weightPerBoxKg: wtPerBox,
+          totalWeightKg,
           ratePerBox,
           totalAmount,
           saleType,
@@ -911,6 +957,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const convertSlipsToFinalBill: ErpContextValue['convertSlipsToFinalBill'] = async ({
     slipIds,
     billType,
+    customSubtotal,
     paymentMode,
     payAmount = 0,
     referenceNo,
@@ -943,6 +990,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         p_pay_amount: payAmount,
         p_reference_no: referenceNo || null,
         p_created_by: activeUser.name,
+        p_custom_subtotal: customSubtotal !== undefined ? customSubtotal : null,
       });
       if (error) return { ok: false, message: friendlyError(error.message) };
       await hydrateAllFromSupabase();
@@ -950,9 +998,10 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const customer = state.customers.find((c) => c.id === first.customerId)!;
-    const subtotal = selectedSlips.reduce((sum, s) => sum + s.totalAmount, 0);
-    const gstAmount = billType === 'tax_invoice' ? Math.round(subtotal * 0.05) : 0;
-    const totalAmount = subtotal + gstAmount;
+    const slipSubtotal = selectedSlips.reduce((sum, s) => sum + s.totalAmount, 0);
+    const subtotal = customSubtotal !== undefined ? customSubtotal : slipSubtotal;
+    const gstAmount = billType === 'tax_invoice' ? Number((subtotal * 0.05).toFixed(2)) : 0;
+    const totalAmount = Number((subtotal + gstAmount).toFixed(2));
     const appliedPay = Math.min(Math.max(0, payAmount), totalAmount);
     const now = new Date().toISOString();
     const dueDate = new Date(Date.now() + customer.creditDays * 86400000)
@@ -1422,6 +1471,106 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { ok: true, message: `Generated E-Way Bill ${ewbNo} for ${bill.billNo}.` };
   };
 
+  const updateFinalBill: ErpContextValue['updateFinalBill'] = async (billId, newSubtotal) => {
+    const bill = state.bills.find((b) => b.id === billId);
+    if (!bill) return { ok: false, message: 'Bill not found.' };
+    if (newSubtotal <= 0) return { ok: false, message: 'Invoice amount must be greater than 0.' };
+
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase.rpc('update_final_bill', {
+        p_bill_id: billId,
+        p_new_subtotal: newSubtotal,
+        p_performed_by: activeUser.name,
+      });
+      if (error) return { ok: false, message: friendlyError(error.message) };
+      await hydrateAllFromSupabase();
+      return { ok: true, message: `Updated ${bill.billNo} invoice amount.` };
+    }
+
+    const gst = bill.billType === 'tax_invoice' ? Number((newSubtotal * 0.05).toFixed(2)) : 0;
+    const total = Number((newSubtotal + gst).toFixed(2));
+    const status = bill.paidAmount >= total ? 'paid' : bill.paidAmount > 0 ? 'partial' : 'unpaid';
+    setState((prev) => ({
+      ...prev,
+      bills: prev.bills.map((b) =>
+        b.id === billId ? { ...b, subtotal: newSubtotal, gstAmount: gst, totalAmount: total, status } : b
+      ),
+    }));
+    return { ok: true, message: `Updated ${bill.billNo} invoice amount.` };
+  };
+
+  const recordHoPurchase: ErpContextValue['recordHoPurchase'] = async ({
+    supplierName,
+    supplierBillNo,
+    productId,
+    quantityBoxes,
+    weightPerBoxKg,
+    ratePerBox,
+    notes,
+  }) => {
+    if (!supplierName.trim()) return { ok: false, message: 'Supplier name is required.' };
+    if (quantityBoxes <= 0) return { ok: false, message: 'Quantity must be greater than 0.' };
+    const hoBranch = state.branches.find((b) => b.isHeadOffice) || state.branches[0];
+    const prod = state.products.find((p) => p.id === productId);
+    if (!hoBranch || !prod) return { ok: false, message: 'Head Office or product not found.' };
+
+    const purchaseNo = `HO-PUR-${new Date().getFullYear()}-${String(
+      state.hoPurchases.length + 1
+    ).padStart(4, '0')}`;
+
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase.rpc('record_ho_purchase', {
+        p_purchase_no: purchaseNo,
+        p_supplier_name: supplierName.trim(),
+        p_supplier_bill_no: supplierBillNo?.trim() || '',
+        p_branch_id: hoBranch.id,
+        p_product_id: productId,
+        p_quantity_boxes: quantityBoxes,
+        p_weight_per_box_kg: weightPerBoxKg,
+        p_rate_per_box: ratePerBox,
+        p_notes: notes?.trim() || '',
+        p_purchased_by: activeUser.name,
+      });
+      if (error) return { ok: false, message: friendlyError(error.message) };
+      await hydrateAllFromSupabase();
+      return {
+        ok: true,
+        message: `Recorded ${purchaseNo} (+${quantityBoxes} boxes added to HO stock).`,
+      };
+    }
+
+    const totalWeightKg = Number((quantityBoxes * weightPerBoxKg).toFixed(2));
+    const totalAmount = Number((quantityBoxes * ratePerBox).toFixed(2));
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      hoPurchases: [
+        {
+          id: `pur-${Date.now()}`,
+          purchaseNo,
+          supplierName: supplierName.trim(),
+          supplierBillNo: supplierBillNo?.trim() || undefined,
+          branchId: hoBranch.id,
+          productId,
+          quantityBoxes,
+          weightPerBoxKg,
+          totalWeightKg,
+          ratePerBox,
+          totalAmount,
+          notes: notes?.trim() || undefined,
+          purchasedBy: activeUser.name,
+          purchasedAt: now,
+        },
+        ...prev.hoPurchases,
+      ],
+    }));
+    await addHoStockInward({ productId, quantityBoxes, notes: `${supplierName} (${purchaseNo})` });
+    return {
+      ok: true,
+      message: `Recorded ${purchaseNo} (+${quantityBoxes} boxes added to HO stock).`,
+    };
+  };
+
   const resetDemoData = async () => {
     await offlineDb.offlineSlips.clear();
     await refreshQueueCount();
@@ -1454,6 +1603,8 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         createSmallSlip,
         cancelSmallSlip,
         convertSlipsToFinalBill,
+        updateFinalBill,
+        recordHoPurchase,
         recordPayment,
         toggleUserPermission,
         addHoStockInward,

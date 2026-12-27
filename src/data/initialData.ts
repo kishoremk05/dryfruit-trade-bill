@@ -50,16 +50,6 @@ export const INITIAL_USERS: BranchUser[] = [
     active: true,
   },
   {
-    id: 'usr-knp',
-    name: 'Suresh Tiwari (Kanpur Operator)',
-    email: 'knp@kishmishflow.in',
-    branchId: 'br-knp',
-    branchCode: 'KNP',
-    role: 'billing_operator',
-    permissions: { stock_transfer: false, small_slip: true, final_bill: true, payments: true, reports: false, admin: false },
-    active: true,
-  },
-  {
     id: 'usr-del',
     name: 'Amit Gupta (Delhi Mgr)',
     email: 'del@kishmishflow.in',
@@ -67,16 +57,6 @@ export const INITIAL_USERS: BranchUser[] = [
     branchCode: 'DEL',
     role: 'branch_manager',
     permissions: { stock_transfer: true, small_slip: true, final_bill: true, payments: true, reports: false, admin: false },
-    active: true,
-  },
-  {
-    id: 'usr-bns',
-    name: 'Vikash Pandey (Banaras Accountant)',
-    email: 'bns@kishmishflow.in',
-    branchId: 'br-bns',
-    branchCode: 'BNS',
-    role: 'accountant',
-    permissions: { stock_transfer: false, small_slip: false, final_bill: true, payments: true, reports: true, admin: false },
     active: true,
   },
 ];

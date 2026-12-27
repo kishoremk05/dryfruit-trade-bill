@@ -11,11 +11,11 @@ import {
   LogOut,
   MapPin,
   Menu,
-  Monitor,
   ReceiptText,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
+  ShoppingBag,
   Wallet,
   X,
 } from 'lucide-react';
@@ -24,11 +24,11 @@ import { BrandIcon } from './components/BrandIcon';
 import { ErpProvider, useErp } from './context/ErpContext';
 import type { PermissionSet } from './types/erp';
 
-const AdminMonitorPage = lazy(() => import('./pages/AdminMonitorPage').then((m) => ({ default: m.AdminMonitorPage })));
-const AdminRbacPage = lazy(() => import('./pages/AdminRbacPage').then((m) => ({ default: m.AdminRbacPage })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const DualLedgerPage = lazy(() => import('./pages/DualLedgerPage').then((m) => ({ default: m.DualLedgerPage })));
 const FinalBillingPage = lazy(() => import('./pages/FinalBillingPage').then((m) => ({ default: m.FinalBillingPage })));
+const HoPurchasesPage = lazy(() => import('./pages/HoPurchasesPage').then((m) => ({ default: m.HoPurchasesPage })));
+const AdminRbacPage = lazy(() => import('./pages/AdminRbacPage').then((m) => ({ default: m.AdminRbacPage })));
 const MastersPage = lazy(() => import('./pages/MastersPage').then((m) => ({ default: m.MastersPage })));
 const PaymentsCreditPage = lazy(() => import('./pages/PaymentsCreditPage').then((m) => ({ default: m.PaymentsCreditPage })));
 const ReportsPage = lazy(() => import('./pages/ReportsPage').then((m) => ({ default: m.ReportsPage })));
@@ -50,6 +50,7 @@ const NAV_GROUPS: NavGroup[] = [
     title: 'Operations',
     items: [
       { id: 'dashboard', label: 'Live Stock', icon: LayoutDashboard, perm: null },
+      { id: 'purchases', label: 'HO Purchases', icon: ShoppingBag, perm: 'admin' },
       { id: 'transfers', label: 'Stock Transfer', icon: ArrowRightLeft, perm: 'stock_transfer' },
       { id: 'slips', label: 'Small Slips', icon: ReceiptText, perm: 'small_slip' },
       { id: 'billing', label: 'Final Billing', icon: FileCheck2, perm: 'final_bill' },
@@ -66,7 +67,6 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: 'System',
     items: [
-      { id: 'monitor', label: 'HO Monitor', icon: Monitor, perm: 'admin' },
       { id: 'masters', label: 'New Branch', icon: Building2, perm: 'admin' },
       { id: 'admin', label: 'RBAC & Audit', icon: ShieldCheck, perm: 'admin' },
     ],
@@ -318,13 +318,13 @@ const ErpShell: React.FC = () => {
               }
             >
             {activeTab === 'dashboard' && <DashboardPage onNavigate={setActiveTab} />}
+            {activeTab === 'purchases' && <HoPurchasesPage />}
             {activeTab === 'transfers' && <StockTransferPage />}
             {activeTab === 'slips' && <SmallSlipsPage />}
             {activeTab === 'billing' && <FinalBillingPage />}
             {activeTab === 'ledgers' && <DualLedgerPage />}
             {activeTab === 'payments' && <PaymentsCreditPage />}
             {activeTab === 'reports' && <ReportsPage />}
-            {activeTab === 'monitor' && <AdminMonitorPage />}
             {activeTab === 'masters' && <MastersPage />}
             {activeTab === 'admin' && <AdminRbacPage />}
             </Suspense>
