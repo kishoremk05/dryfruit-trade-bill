@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { CloudOff, Eye, Printer, ReceiptText, UserPlus, XCircle } from 'lucide-react';
+import { CloudOff, Eye, Plus, Printer, ReceiptText, UserPlus, XCircle } from 'lucide-react';
+import { AddProductModal } from '../components/AddProductModal';
 import { useErp } from '../context/ErpContext';
 import type { SmallSlip } from '../types/erp';
 
@@ -19,6 +20,8 @@ export const SmallSlipsPage: React.FC = () => {
   } = useErp();
 
   const canAddCustomer = activeUser.role === 'ho_admin' || activeUser.role === 'branch_manager';
+  const canAddProduct = activeUser.role === 'ho_admin';
+  const [showAddProduct, setShowAddProduct] = useState(false);
 
   const [branchId, setBranchId] = useState(
     activeBranch.isHeadOffice ? '' : activeBranch.id
@@ -63,10 +66,9 @@ export const SmallSlipsPage: React.FC = () => {
     inventory.find((i) => i.branchId === effectiveBranchId && i.productId === effectiveProductId)
       ?.quantityBoxes ?? 0;
 
-  const branchCustomers = customers.filter((c) => c.branchId === effectiveBranchId);
-  const effectiveCustomerId = branchCustomers.some((c) => c.id === customerId)
+  const effectiveCustomerId = customers.some((c) => c.id === customerId)
     ? customerId
-    : branchCustomers[0]?.id || '';
+    : customers[0]?.id || '';
 
   const handleProductChange = (newProdId: string) => {
     setProductId(newProdId);
@@ -209,10 +211,10 @@ export const SmallSlipsPage: React.FC = () => {
               onChange={(e) => setCustomerId(e.target.value)}
               className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm"
             >
-              {branchCustomers.length === 0 ? (
-                <option value="">No customers registered for this branch</option>
+              {customers.length === 0 ? (
+                <option value="">No customers registered yet</option>
               ) : (
-                branchCustomers.map((c) => (
+                customers.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name} ({c.creditDays}d credit)
                   </option>
@@ -222,7 +224,18 @@ export const SmallSlipsPage: React.FC = () => {
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-stone-600 mb-1">Raisin / Dryfruit</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-medium text-stone-600">Raisin / Dryfruit</label>
+              {canAddProduct && (
+                <button
+                  type="button"
+                  onClick={() => setShowAddProduct(true)}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C26A1B] hover:underline cursor-pointer"
+                >
+                  <Plus className="w-3 h-3" /> New Product
+                </button>
+              )}
+            </div>
             <select
               value={effectiveProductId}
               onChange={(e) => handleProductChange(e.target.value)}
@@ -570,6 +583,12 @@ export const SmallSlipsPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <AddProductModal
+        open={showAddProduct}
+        onClose={() => setShowAddProduct(false)}
+        onCreated={(msg) => setFeedback({ ok: true, text: msg })}
+      />
     </div>
   );
 };
