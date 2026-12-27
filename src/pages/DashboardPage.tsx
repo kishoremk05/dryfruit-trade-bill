@@ -6,6 +6,8 @@ import {
   Boxes,
   Building2,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Crown,
   Download,
@@ -31,6 +33,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const [viewMode, setViewMode] = useState<'overview' | 'branches' | 'matrix'>('overview');
   const [branchSearch, setBranchSearch] = useState('');
   const [branchSort, setBranchSort] = useState<'stock_desc' | 'stock_asc' | 'name_asc'>('stock_desc');
+  const [branchPage, setBranchPage] = useState(1);
   const [skuSearch, setSkuSearch] = useState('');
 
   const isHO = activeUser.role === 'ho_admin';
@@ -69,6 +72,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       return a.code.localeCompare(b.code);
     });
   }, [branches, branchSearch, branchSort, inventory]);
+
+  const BRANCHES_PER_PAGE = 4;
+  const totalBranchPages = Math.max(1, Math.ceil(filteredSortedBranches.length / BRANCHES_PER_PAGE));
+  const safeBranchPage = Math.min(branchPage, totalBranchPages);
+  const paginatedBranches = filteredSortedBranches.slice(
+    (safeBranchPage - 1) * BRANCHES_PER_PAGE,
+    safeBranchPage * BRANCHES_PER_PAGE
+  );
 
   const filteredProducts = useMemo(() => {
     const q = skuSearch.trim().toLowerCase();
@@ -211,14 +222,20 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                 <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   value={branchSearch}
-                  onChange={(e) => setBranchSearch(e.target.value)}
+                  onChange={(e) => {
+                    setBranchSearch(e.target.value);
+                    setBranchPage(1);
+                  }}
                   placeholder="Search branch..."
                   className="rounded-xl border border-[#E5E2DC] bg-white pl-8 pr-3 py-1.5 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-[#C26A1B]"
                 />
               </div>
               <select
                 value={branchSort}
-                onChange={(e) => setBranchSort(e.target.value as 'stock_desc' | 'stock_asc' | 'name_asc')}
+                onChange={(e) => {
+                  setBranchSort(e.target.value as 'stock_desc' | 'stock_asc' | 'name_asc');
+                  setBranchPage(1);
+                }}
                 className="rounded-xl border border-[#E5E2DC] bg-white px-3 py-1.5 text-xs font-medium text-stone-700 focus:outline-none focus:border-[#C26A1B]"
               >
                 <option value="stock_desc">Sort: Stock (High → Low)</option>
@@ -229,7 +246,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {filteredSortedBranches.map((b, idx) => {
+            {paginatedBranches.map((b, idx) => {
               const brBoxes = getBranchTotal(b.id);
               const pct = totalBoxes > 0 ? Math.round((brBoxes / totalBoxes) * 100) : 0;
               const sharePct = totalBoxes > 0 ? ((brBoxes / totalBoxes) * 100).toFixed(1) : '0.0';
@@ -303,80 +320,177 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               );
             })}
           </div>
+
+          {totalBranchPages > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span className="text-xs text-stone-500">
+                Showing {(safeBranchPage - 1) * BRANCHES_PER_PAGE + 1}–
+                {Math.min(safeBranchPage * BRANCHES_PER_PAGE, filteredSortedBranches.length)} of{' '}
+                {filteredSortedBranches.length} branches
+              </span>
+              <div className="inline-flex items-center gap-1.5">
+                <button
+                  onClick={() => setBranchPage((p) => Math.max(1, p - 1))}
+                  disabled={safeBranchPage === 1}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#E5E2DC] bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" /> Prev
+                </button>
+                {Array.from({ length: totalBranchPages }, (_, i) => i + 1).map((pageNum) => (
+                  <button
+                    key={pageNum}
+                    onClick={() => setBranchPage(pageNum)}
+                    className={`h-7 w-7 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                      pageNum === safeBranchPage
+                        ? 'bg-[#C26A1B] text-white shadow-xs'
+                        : 'border border-[#E5E2DC] bg-white text-stone-700 hover:bg-stone-50'
+                    }`}
+                  >
+                    {pageNum}
+                  </button>
+                ))}
+                <button
+                  onClick={() => setBranchPage((p) => Math.min(totalBranchPages, p + 1))}
+                  disabled={safeBranchPage === totalBranchPages}
+                  className="inline-flex items-center gap-1 rounded-xl border border-[#E5E2DC] bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  Next <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {/* KPI Cards (shown in Overview) */}
       {viewMode === 'overview' && (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-[#E5E2DC] bg-white p-4 shadow-[0_1px_2px_rgba(24,34,29,0.04)]">
-          <div className="flex items-center justify-between text-stone-500 text-xs font-medium">
-            <span>{isHO ? 'Total Network Stock' : `${activeBranch.code} Live Stock`}</span>
-            <span className="rounded-lg bg-emerald-50 p-1.5 text-emerald-700">
+        <div
+          onClick={() => setViewMode('matrix')}
+          className="group rounded-2xl border border-[#E5E2DC] border-t-2 border-t-emerald-600 bg-white p-4 shadow-[0_1px_2px_rgba(24,34,29,0.04)] hover:shadow-sm hover:border-stone-300 transition cursor-pointer flex flex-col justify-between"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                {isHO ? 'Total Network Stock' : `${activeBranch.code} Live Stock`}
+              </div>
+              <div className="mt-2 font-mono text-2xl font-bold text-stone-900 tabular-nums">
+                {(isHO ? totalBoxes : getBranchTotal(activeBranch.id)).toLocaleString('en-IN')}
+                <span className="text-xs font-sans font-medium text-stone-400 ml-1.5">boxes</span>
+              </div>
+            </div>
+            <span className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700 border border-emerald-100">
               <Boxes className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold text-stone-900 tabular-nums">
-            {(isHO ? totalBoxes : getBranchTotal(activeBranch.id)).toLocaleString('en-IN')}
-            <span className="text-xs font-sans font-normal text-stone-500 ml-1">boxes</span>
+          <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between text-xs">
+            <span className="text-stone-500">
+              {isHO ? `${branches.length} active locations` : activeBranch.name}
+            </span>
+            <span className="font-semibold text-emerald-700 group-hover:translate-x-0.5 transition">
+              Matrix →
+            </span>
           </div>
-          <p className="mt-1 text-xs text-stone-500">
-            {isHO ? `Across ${branches.length} active location(s)` : `At ${activeBranch.name}`}
-          </p>
         </div>
 
-        <div className="rounded-2xl border border-[#E5E2DC] bg-white p-4 shadow-[0_1px_2px_rgba(24,34,29,0.04)]">
-          <div className="flex items-center justify-between text-stone-500 text-xs font-medium">
-            <span>Pending Slip Ledger</span>
-            <span className="rounded-lg bg-amber-50 p-1.5 text-amber-700">
+        <div
+          onClick={() => onNavigate('ledgers')}
+          className="group rounded-2xl border border-[#E5E2DC] border-t-2 border-t-amber-600 bg-white p-4 shadow-[0_1px_2px_rgba(24,34,29,0.04)] hover:shadow-sm hover:border-stone-300 transition cursor-pointer flex flex-col justify-between"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                Pending Slip Ledger
+              </div>
+              <div className="mt-2 font-mono text-2xl font-bold text-stone-900 tabular-nums">
+                ₹{pendingSlipTotal.toLocaleString('en-IN')}
+              </div>
+            </div>
+            <span className="rounded-xl bg-amber-50 p-2.5 text-amber-700 border border-amber-100">
               <Clock className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold text-stone-900 tabular-nums">
-            ₹{pendingSlipTotal.toLocaleString('en-IN')}
+          <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between text-xs">
+            <span className="text-stone-500">{pendingSlips.length} unconverted slip(s)</span>
+            <span className="font-semibold text-amber-700 group-hover:translate-x-0.5 transition">
+              Ledger →
+            </span>
           </div>
-          <p className="mt-1 text-xs text-stone-500">{pendingSlips.length} unconverted slip(s)</p>
         </div>
 
-        <div className="rounded-2xl border border-[#E5E2DC] bg-white p-4 shadow-[0_1px_2px_rgba(24,34,29,0.04)]">
-          <div className="flex items-center justify-between text-stone-500 text-xs font-medium">
-            <span>Final Ledger Receivable</span>
-            <span className="rounded-lg bg-rose-50 p-1.5 text-rose-700">
+        <div
+          onClick={() => onNavigate('billing')}
+          className="group rounded-2xl border border-[#E5E2DC] border-t-2 border-t-rose-600 bg-white p-4 shadow-[0_1px_2px_rgba(24,34,29,0.04)] hover:shadow-sm hover:border-stone-300 transition cursor-pointer flex flex-col justify-between"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                Final Ledger Receivable
+              </div>
+              <div className="mt-2 font-mono text-2xl font-bold text-stone-900 tabular-nums">
+                ₹{totalReceivable.toLocaleString('en-IN')}
+              </div>
+            </div>
+            <span className="rounded-xl bg-rose-50 p-2.5 text-rose-700 border border-rose-100">
               <IndianRupee className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 font-mono text-2xl font-bold text-stone-900 tabular-nums">
-            ₹{totalReceivable.toLocaleString('en-IN')}
+          <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between text-xs">
+            <span className="text-stone-500">{bills.length} final bill(s) generated</span>
+            <span className="font-semibold text-rose-700 group-hover:translate-x-0.5 transition">
+              Bills →
+            </span>
           </div>
-          <p className="mt-1 text-xs text-stone-500">{bills.length} final bill(s) generated</p>
         </div>
 
-        <div className="rounded-2xl border border-[#E5E2DC] bg-white p-4 shadow-[0_1px_2px_rgba(24,34,29,0.04)]">
-          <div className="flex items-center justify-between text-stone-500 text-xs font-medium">
-            <span>Collections (Cash / Bank)</span>
-            <span className="rounded-lg bg-sky-50 p-1.5 text-sky-700">
+        <div
+          onClick={() => onNavigate('payments')}
+          className="group rounded-2xl border border-[#E5E2DC] border-t-2 border-t-sky-600 bg-white p-4 shadow-[0_1px_2px_rgba(24,34,29,0.04)] hover:shadow-sm hover:border-stone-300 transition cursor-pointer flex flex-col justify-between"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex-1 min-w-0">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                Collections (Cash / Bank)
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <div className="rounded-lg bg-[#F8F7F4] px-2 py-1">
+                  <div className="text-[10px] text-stone-500">Cash</div>
+                  <div className="font-mono text-sm font-bold text-stone-900 tabular-nums truncate">
+                    ₹{cashCollected.toLocaleString('en-IN')}
+                  </div>
+                </div>
+                <div className="rounded-lg bg-[#F8F7F4] px-2 py-1">
+                  <div className="text-[10px] text-stone-500">Bank</div>
+                  <div className="font-mono text-sm font-bold text-stone-900 tabular-nums truncate">
+                    ₹{bankCollected.toLocaleString('en-IN')}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <span className="rounded-xl bg-sky-50 p-2.5 text-sky-700 border border-sky-100 shrink-0">
               <TrendingUp className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 font-mono text-lg font-bold text-stone-900 tabular-nums">
-            ₹{cashCollected.toLocaleString('en-IN')}{' '}
-            <span className="text-stone-300 font-normal">/</span> ₹{bankCollected.toLocaleString('en-IN')}
+          <div className="mt-2.5">
+            <div className="h-1.5 w-full rounded-full bg-stone-100 overflow-hidden flex">
+              <div
+                className="bg-amber-600 h-full"
+                style={{ width: `${pendingPct}%` }}
+                title="Pending Slip Exposure"
+              />
+              <div
+                className="bg-emerald-600 h-full"
+                style={{ width: `${100 - pendingPct}%` }}
+                title="Final Ledger Exposure"
+              />
+            </div>
+            <div className="mt-1.5 flex items-center justify-between text-[11px] text-stone-500">
+              <span>{pendingPct}% Pending · {100 - pendingPct}% Final</span>
+              <span className="font-semibold text-sky-700 group-hover:translate-x-0.5 transition">
+                Payments →
+              </span>
+            </div>
           </div>
-          <div className="mt-2 h-1.5 w-full rounded-full bg-stone-100 overflow-hidden flex">
-            <div
-              className="bg-amber-600 h-full"
-              style={{ width: `${pendingPct}%` }}
-              title="Pending Slip Exposure"
-            />
-            <div
-              className="bg-emerald-600 h-full"
-              style={{ width: `${100 - pendingPct}%` }}
-              title="Final Ledger Exposure"
-            />
-          </div>
-          <p className="mt-1 text-[11px] text-stone-500">
-            Exposure split: {pendingPct}% Pending · {100 - pendingPct}% Final
-          </p>
         </div>
       </div>
       )}
