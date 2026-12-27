@@ -942,9 +942,10 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const branch = state.branches.find((b) => b.id === first.branchId)!;
+    const billRand = Math.random().toString(36).slice(2, 5).toUpperCase();
     const billNo = `${branch.code}-${billType === 'tax_invoice' ? 'INV' : 'CB'}-${new Date().getFullYear()}-${String(
       state.bills.length + 1
-    ).padStart(4, '0')}`;
+    ).padStart(4, '0')}-${billRand}`;
 
     if (isSupabaseConfigured && supabase) {
       const { error } = await supabase.rpc('convert_slips_to_bill', {
@@ -1023,9 +1024,10 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
 
     const branch = state.branches.find((b) => b.id === bill.branchId)!;
+    const payRand = Math.random().toString(36).slice(2, 5).toUpperCase();
     const paymentNo = `${branch.code}-PAY-${new Date().getFullYear()}-${String(
       state.payments.length + 1
-    ).padStart(4, '0')}`;
+    ).padStart(4, '0')}-${payRand}`;
 
     if (isSupabaseConfigured && supabase) {
       const cleanRef = paymentMode === 'cash' ? '' : referenceNo || '';
@@ -1480,9 +1482,10 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const prod = state.products.find((p) => p.id === productId);
     if (!hoBranch || !prod) return { ok: false, message: 'Head Office or product not found.' };
 
+    const purRand = Math.random().toString(36).slice(2, 5).toUpperCase();
     const purchaseNo = `HO-PUR-${new Date().getFullYear()}-${String(
       state.hoPurchases.length + 1
-    ).padStart(4, '0')}`;
+    ).padStart(4, '0')}-${purRand}`;
 
     if (isSupabaseConfigured && supabase) {
       const { error } = await supabase.rpc('record_ho_purchase', {
