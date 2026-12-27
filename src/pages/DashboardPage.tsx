@@ -1,17 +1,23 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Activity,
   ArrowRight,
   ArrowRightLeft,
   Boxes,
+  Building2,
   CheckCircle2,
   Clock,
+  Crown,
+  Download,
   IndianRupee,
-  MapPin,
+  Package,
+  PieChart,
   ReceiptText,
+  Search,
   TrendingUp,
 } from 'lucide-react';
 import { useErp } from '../context/ErpContext';
+import { getProductImageUrl, PRODUCT_IMAGE_FALLBACK } from '../utils/productImages';
 
 interface DashboardPageProps {
   onNavigate: (tab: string) => void;
@@ -20,6 +26,11 @@ interface DashboardPageProps {
 export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const { branches, products, inventory, transfers, slips, bills, payments, auditLogs, activeBranch, activeUser } =
     useErp();
+
+  const [viewMode, setViewMode] = useState<'overview' | 'branches' | 'matrix'>('overview');
+  const [branchSearch, setBranchSearch] = useState('');
+  const [branchSort, setBranchSort] = useState<'stock_desc' | 'stock_asc' | 'name_asc'>('stock_desc');
+  const [skuSearch, setSkuSearch] = useState('');
 
   const isHO = activeUser.role === 'ho_admin';
   const totalBoxes = inventory.reduce((sum, i) => sum + i.quantityBoxes, 0);
@@ -42,6 +53,56 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
     inventory
       .filter((i) => i.branchId === branchId)
       .reduce((sum, i) => sum + i.quantityBoxes, 0);
+
+  const getBranchSkuCount = (branchId: string) =>
+    inventory.filter((i) => i.branchId === branchId && i.quantityBoxes > 0).length;
+
+  const filteredSortedBranches = useMemo(() => {
+    const q = branchSearch.trim().toLowerCase();
+    const list = branches.filter(
+      (b) => !q || b.code.toLowerCase().includes(q) || b.city.toLowerCase().includes(q) || b.name.toLowerCase().includes(q)
+    );
+    return [...list].sort((a, b) => {
+      if (branchSort === 'stock_desc') return getBranchTotal(b.id) - getBranchTotal(a.id);
+      if (branchSort === 'stock_asc') return getBranchTotal(a.id) - getBranchTotal(b.id);
+      return a.code.localeCompare(b.code);
+    });
+  }, [branches, branchSearch, branchSort, inventory]);
+
+  const filteredProducts = useMemo(() => {
+    const q = skuSearch.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter(
+      (p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)
+    );
+  }, [products, skuSearch]);
+
+  const handleExportMatrixCsv = () => {
+    const cols = isHO ? branches : [activeBranch];
+    const header = ['SKU', 'Product', 'Wt/Box (kg)', 'Rate/Box', ...cols.map((b) => `${b.code} (${b.city})`), ...(isHO ? ['Total'] : [])];
+    const rows = filteredProducts.map((p) => {
+      const qtys = cols.map((b) => getQty(b.id, p.id));
+      const rowTotal = qtys.reduce((s, v) => s + v, 0);
+      return [p.sku, `"${p.name}"`, p.weightPerBoxKg, p.defaultRatePerBox, ...qtys, ...(isHO ? [rowTotal] : [])].join(',');
+    });
+    const csv = [header.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stock-matrix-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const BRANCH_BADGE_COLORS = [
+    'bg-emerald-100 text-emerald-700',
+    'bg-sky-100 text-sky-700',
+    'bg-violet-100 text-violet-700',
+    'bg-indigo-100 text-indigo-700',
+    'bg-teal-100 text-teal-700',
+    'bg-amber-100 text-amber-700',
+  ];
 
   const ledgerExposureTotal = Math.max(pendingSlipTotal + totalReceivable, 1);
   const pendingPct = Math.round((pendingSlipTotal / ledgerExposureTotal) * 100);
@@ -98,53 +159,154 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
         </div>
       </div>
 
-      {/* Branch Pulse Strip (HO Admin only) */}
-      {isHO && branches.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2.5">
-          {branches.map((b) => {
-            const brBoxes = getBranchTotal(b.id);
-            const pct = totalBoxes > 0 ? Math.round((brBoxes / totalBoxes) * 100) : 0;
-            const isCurrent = b.id === activeBranch.id;
-            return (
-              <div
-                key={b.id}
-                className={`rounded-xl border px-3 py-2.5 transition ${
-                  isCurrent
-                    ? 'border-[#C26A1B] bg-gradient-to-b from-amber-50/40 to-white shadow-xs ring-1 ring-[#C26A1B]/15'
-                    : 'border-[#E5E2DC] bg-white hover:border-stone-300'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-stone-900">
-                    <MapPin className={`w-3 h-3 shrink-0 ${isCurrent ? 'text-[#C26A1B]' : 'text-stone-400'}`} />
-                    {b.code}
-                  </span>
-                  <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-stone-600">
-                    {pct}%
-                  </span>
-                </div>
-                <div className="text-[11px] text-stone-500 truncate mt-0.5">{b.city}</div>
-                <div className="mt-1.5 flex items-baseline justify-between">
-                  <span className="font-mono text-base font-bold text-stone-900 tabular-nums">
-                    {brBoxes.toLocaleString('en-IN')}
-                  </span>
-                  <span className="text-[10px] text-stone-400">boxes</span>
-                </div>
-                <div className="mt-1.5 h-1 w-full rounded-full bg-stone-100 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all ${
-                      isCurrent ? 'bg-[#C26A1B]' : brBoxes > 0 ? 'bg-[#18221D]/75' : 'bg-transparent'
-                    }`}
-                    style={{ width: `${brBoxes > 0 ? Math.max(pct, 8) : 0}%` }}
-                  />
-                </div>
+      {/* View Mode Tabs (Stock Overview / Branch View / Stock Matrix) */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          onClick={() => setViewMode('overview')}
+          className={`rounded-xl px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+            viewMode === 'overview'
+              ? 'bg-[#C26A1B] text-white shadow-xs'
+              : 'border border-[#E5E2DC] bg-white text-stone-700 hover:bg-stone-50'
+          }`}
+        >
+          Stock Overview
+        </button>
+        {isHO && (
+          <button
+            onClick={() => setViewMode('branches')}
+            className={`rounded-xl px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+              viewMode === 'branches'
+                ? 'bg-[#C26A1B] text-white shadow-xs'
+                : 'border border-[#E5E2DC] bg-white text-stone-700 hover:bg-stone-50'
+            }`}
+          >
+            Branch View
+          </button>
+        )}
+        <button
+          onClick={() => setViewMode('matrix')}
+          className={`rounded-xl px-4 py-1.5 text-xs font-semibold transition cursor-pointer ${
+            viewMode === 'matrix'
+              ? 'bg-[#C26A1B] text-white shadow-xs'
+              : 'border border-[#E5E2DC] bg-white text-stone-700 hover:bg-stone-50'
+          }`}
+        >
+          Stock Matrix
+        </button>
+      </div>
+
+      {/* Branches Section (Image 2 Style — shown in Overview & Branch View for HO Admin) */}
+      {isHO && branches.length > 0 && (viewMode === 'overview' || viewMode === 'branches') && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-stone-900">Branches ({branches.length})</h3>
+              <p className="text-xs text-stone-500">
+                Stock availability and contribution across all locations
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  value={branchSearch}
+                  onChange={(e) => setBranchSearch(e.target.value)}
+                  placeholder="Search branch..."
+                  className="rounded-xl border border-[#E5E2DC] bg-white pl-8 pr-3 py-1.5 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-[#C26A1B]"
+                />
               </div>
-            );
-          })}
+              <select
+                value={branchSort}
+                onChange={(e) => setBranchSort(e.target.value as 'stock_desc' | 'stock_asc' | 'name_asc')}
+                className="rounded-xl border border-[#E5E2DC] bg-white px-3 py-1.5 text-xs font-medium text-stone-700 focus:outline-none focus:border-[#C26A1B]"
+              >
+                <option value="stock_desc">Sort: Stock (High → Low)</option>
+                <option value="stock_asc">Sort: Stock (Low → High)</option>
+                <option value="name_asc">Sort: Name (A → Z)</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {filteredSortedBranches.map((b, idx) => {
+              const brBoxes = getBranchTotal(b.id);
+              const pct = totalBoxes > 0 ? Math.round((brBoxes / totalBoxes) * 100) : 0;
+              const sharePct = totalBoxes > 0 ? ((brBoxes / totalBoxes) * 100).toFixed(1) : '0.0';
+              const skuCount = getBranchSkuCount(b.id);
+              const isCurrent = b.id === activeBranch.id;
+              const badgeColor = b.isHeadOffice
+                ? 'bg-amber-100 text-[#C26A1B]'
+                : BRANCH_BADGE_COLORS[idx % BRANCH_BADGE_COLORS.length];
+
+              return (
+                <div
+                  key={b.id}
+                  className={`rounded-2xl border p-4 transition ${
+                    isCurrent
+                      ? 'border-[#C26A1B]/70 bg-gradient-to-b from-amber-50/50 to-white shadow-xs ring-1 ring-[#C26A1B]/15'
+                      : 'border-[#E5E2DC] bg-white hover:border-stone-300 shadow-[0_1px_2px_rgba(24,34,29,0.03)]'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${badgeColor}`}>
+                        {b.isHeadOffice ? <Crown className="w-4 h-4" /> : <Building2 className="w-4 h-4" />}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-stone-900 leading-tight">{b.code}</div>
+                        <div className="text-xs text-stone-500 truncate">{b.city}</div>
+                      </div>
+                    </div>
+                    <span className="rounded-lg bg-stone-100 px-2 py-0.5 text-[11px] font-mono font-semibold text-stone-600">
+                      {pct}%
+                    </span>
+                  </div>
+
+                  <div className="mt-4 flex items-baseline gap-1.5">
+                    <span className="font-mono text-2xl font-bold text-stone-900 tabular-nums">
+                      {brBoxes.toLocaleString('en-IN')}
+                    </span>
+                    <span className="text-xs text-stone-500">boxes</span>
+                  </div>
+
+                  <div className="mt-2.5 h-1.5 w-full rounded-full bg-stone-100 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all ${
+                        isCurrent ? 'bg-[#C26A1B]' : brBoxes > 0 ? 'bg-[#18221D]/80' : 'bg-transparent'
+                      }`}
+                      style={{ width: `${brBoxes > 0 ? Math.max(pct, 6) : 0}%` }}
+                    />
+                  </div>
+
+                  <div className="mt-3.5 pt-3 border-t border-stone-100 grid grid-cols-2 gap-2 text-xs">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-lg bg-amber-50 p-1.5 text-[#C26A1B]">
+                        <Package className="w-3.5 h-3.5" />
+                      </span>
+                      <div>
+                        <div className="text-[10px] text-stone-400 leading-none">SKUs</div>
+                        <div className="font-mono font-bold text-stone-800 mt-0.5">{skuCount}</div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-lg bg-emerald-50 p-1.5 text-emerald-700">
+                        <PieChart className="w-3.5 h-3.5" />
+                      </span>
+                      <div>
+                        <div className="text-[10px] text-stone-400 leading-none">Share</div>
+                        <div className="font-mono font-bold text-stone-800 mt-0.5">{sharePct}%</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
-      {/* KPI Cards */}
+      {/* KPI Cards (shown in Overview) */}
+      {viewMode === 'overview' && (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-[#E5E2DC] bg-white p-4 shadow-[0_1px_2px_rgba(24,34,29,0.04)]">
           <div className="flex items-center justify-between text-stone-500 text-xs font-medium">
@@ -216,39 +378,59 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           </p>
         </div>
       </div>
+      )}
 
-      {/* Live Multi-Branch Inventory Matrix */}
+      {/* Live Multi-Branch Inventory Matrix (Image 1 Style — shown in Overview & Stock Matrix) */}
+      {(viewMode === 'overview' || viewMode === 'matrix') && (
       <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E2DC] bg-[#FAF9F6] px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E2DC] bg-[#FAF9F6] px-5 py-3.5">
           <div className="flex items-center gap-3">
-            <span className="rounded-lg bg-amber-100/80 p-1.5 text-[#C26A1B]">
+            <span className="rounded-xl bg-amber-100/80 p-2 text-[#C26A1B]">
               <Boxes className="w-4 h-4" />
             </span>
             <div>
               <h3 className="text-sm font-bold text-stone-900">
-                Live Branch-Wise Stock Matrix (Boxes)
+                Branch-Wise Stock Matrix (Boxes)
               </h3>
               <p className="text-[11px] text-stone-500">
                 {products.length} SKU(s) · {isHO ? `Consolidated across ${branches.length} locations` : activeBranch.name}
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 border border-emerald-200">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Live Sync
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                value={skuSearch}
+                onChange={(e) => setSkuSearch(e.target.value)}
+                placeholder="Search SKU or product..."
+                className="rounded-xl border border-[#E5E2DC] bg-white pl-8 pr-3 py-1.5 text-xs text-stone-800 placeholder:text-stone-400 focus:outline-none focus:border-[#C26A1B]"
+              />
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 border border-emerald-200">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              Live Sync
+            </span>
+            <button
+              onClick={handleExportMatrixCsv}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#18221D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-stone-800 transition cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export
+            </button>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-[#F8F7F4] text-[11px] uppercase tracking-wider text-stone-500 border-b border-[#E5E2DC]">
               <tr>
-                <th className="px-5 py-2.5 font-semibold min-w-[230px]">Raisin / Dryfruit SKU</th>
+                <th className="px-5 py-2.5 font-semibold min-w-[260px]">SKU / Product</th>
                 {(isHO ? branches : [activeBranch]).map((b) => (
                   <th
                     key={b.id}
                     className={`px-3.5 py-2.5 font-semibold text-right whitespace-nowrap ${
-                      b.id === activeBranch.id ? 'bg-amber-50/50 text-[#C26A1B]' : ''
+                      b.id === activeBranch.id ? 'bg-amber-50/70 text-[#C26A1B]' : ''
                     }`}
                   >
                     <div>{b.code}</div>
@@ -256,37 +438,50 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                   </th>
                 ))}
                 {isHO && (
-                  <th className="px-5 py-2.5 font-semibold text-right bg-stone-100/60 text-stone-800">
+                  <th className="px-5 py-2.5 font-semibold text-right bg-[#18221D] text-white">
                     Total
                   </th>
                 )}
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
-              {products.length === 0 ? (
+              {filteredProducts.length === 0 ? (
                 <tr>
                   <td
                     colSpan={(isHO ? branches.length + 2 : 2)}
                     className="px-5 py-8 text-center text-xs text-stone-500"
                   >
-                    No products found. Add SKUs in Master Data to track stock.
+                    No matching products found.
                   </td>
                 </tr>
               ) : (
-                products.map((p) => {
+                filteredProducts.map((p) => {
                   const visibleCols = isHO ? branches : [activeBranch];
                   const rowTotal = visibleCols.reduce((sum, b) => sum + getQty(b.id, p.id), 0);
                   return (
                     <tr key={p.id} className="hover:bg-[#F8F7F4]/70 transition-colors">
                       <td className="px-5 py-3">
-                        <div className="flex items-center gap-2">
-                          <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-stone-700">
-                            {p.sku}
-                          </span>
-                          <span className="font-semibold text-stone-900">{p.name}</span>
-                        </div>
-                        <div className="text-[11px] text-stone-500 mt-0.5">
-                          {p.weightPerBoxKg} kg/box · ₹{p.defaultRatePerBox.toLocaleString('en-IN')}/box
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={getProductImageUrl(p.name, p.sku)}
+                            alt={p.name}
+                            onError={(e) => {
+                              e.currentTarget.src = PRODUCT_IMAGE_FALLBACK;
+                            }}
+                            className="h-10 w-10 shrink-0 rounded-xl object-cover border border-[#E5E2DC] bg-amber-50"
+                            loading="lazy"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-stone-700">
+                                {p.sku}
+                              </span>
+                              <span className="font-semibold text-stone-900">{p.name}</span>
+                            </div>
+                            <div className="text-[11px] text-stone-500 mt-0.5">
+                              {p.weightPerBoxKg} kg/box · ₹{p.defaultRatePerBox.toLocaleString('en-IN')}/box
+                            </div>
+                          </div>
                         </div>
                       </td>
                       {visibleCols.map((b) => {
@@ -302,7 +497,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                               <span className="text-stone-300">—</span>
                             ) : (
                               <span
-                                className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${
+                                className={`inline-block rounded-lg px-2.5 py-1 text-xs font-semibold ${
                                   qty < 100
                                     ? 'bg-rose-50 text-rose-700 border border-rose-200/70'
                                     : 'bg-emerald-50 text-emerald-800 border border-emerald-200/70'
@@ -324,7 +519,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                 })
               )}
             </tbody>
-            {products.length > 0 && (
+            {filteredProducts.length > 0 && (
               <tfoot className="border-t border-[#E5E2DC] bg-[#F8F7F4] font-mono text-xs font-bold text-stone-900">
                 <tr>
                   <td className="px-5 py-2.5 font-sans text-[11px] uppercase tracking-wider text-stone-600">
@@ -334,14 +529,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
                     <td
                       key={b.id}
                       className={`px-3.5 py-2.5 text-right tabular-nums ${
-                        b.id === activeBranch.id ? 'bg-amber-50/50 text-[#C26A1B]' : ''
+                        b.id === activeBranch.id ? 'bg-amber-50/70 text-[#C26A1B]' : ''
                       }`}
                     >
                       {getBranchTotal(b.id).toLocaleString('en-IN')}
                     </td>
                   ))}
                   {isHO && (
-                    <td className="px-5 py-2.5 text-right tabular-nums bg-stone-200/50">
+                    <td className="px-5 py-2.5 text-right tabular-nums bg-[#18221D] text-white">
                       {totalBoxes.toLocaleString('en-IN')}
                     </td>
                   )}
@@ -351,8 +546,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           </table>
         </div>
       </div>
+      )}
 
       {/* Recent Activity */}
+      {viewMode === 'overview' && (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-[0_1px_2px_rgba(24,34,29,0.04)]">
           <div className="flex items-center justify-between mb-3.5">
@@ -450,9 +647,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
           </div>
         </div>
       </div>
+      )}
 
       {/* Live Branch Activity Feed (HO Admin) */}
-      {isHO && (
+      {viewMode === 'overview' && isHO && (
         <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
           <div className="border-b border-[#E5E2DC] px-5 py-3.5 flex items-center justify-between">
             <h3 className="text-sm font-bold text-stone-900 flex items-center gap-2">
