@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Activity,
   ArrowRight,
   ArrowRightLeft,
   Boxes,
@@ -27,7 +26,7 @@ interface DashboardPageProps {
 }
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
-  const { branches, products, inventory, transfers, slips, bills, payments, auditLogs, activeBranch, activeUser } =
+  const { branches, products, inventory, transfers, slips, bills, payments, activeBranch, activeUser } =
     useErp();
 
   const [viewMode, setViewMode] = useState<'overview' | 'branches' | 'matrix' | 'summary'>('overview');
@@ -842,11 +841,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
       </div>
       )}
 
-      {/* Recent Activity */}
+      {/* Recent Activity (Table Style matching Stock Matrix) */}
       {viewMode === 'overview' && (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-[0_1px_2px_rgba(24,34,29,0.04)]">
-          <div className="flex items-center justify-between mb-3.5">
+        <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[#E5E2DC] bg-[#FAF9F6] px-5 py-3.5">
             <h3 className="text-sm font-bold text-stone-900 flex items-center gap-2">
               <ArrowRightLeft className="w-4 h-4 text-[#C26A1B]" />
               Recent Stock Transfers
@@ -858,46 +857,71 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               Manage Transfers →
             </button>
           </div>
-          <div className="space-y-2">
-            {transfers.slice(0, 4).map((t) => {
-              const from = branches.find((b) => b.id === t.fromBranchId);
-              const to = branches.find((b) => b.id === t.toBranchId);
-              const prod = products.find((p) => p.id === t.productId);
-              return (
-                <div
-                  key={t.id}
-                  className="flex items-center justify-between rounded-xl border border-stone-100 bg-[#F8F7F4]/70 px-3.5 py-2.5 text-xs"
-                >
-                  <div>
-                    <span className="font-mono font-semibold text-stone-900">{t.transferNo}</span>{' '}
-                    <span className="text-stone-600">
-                      ({from?.code} → {to?.code}) · {t.quantityBoxes.toLocaleString('en-IN')} boxes{' '}
-                      {prod?.sku}
-                    </span>
-                  </div>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 font-semibold ${
-                      t.status === 'received'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-amber-100 text-amber-900'
-                    }`}
-                  >
-                    {t.status === 'received' ? (
-                      <span className="inline-flex items-center gap-1">
-                        <CheckCircle2 className="w-3 h-3" /> Received
-                      </span>
-                    ) : (
-                      'In Transit'
-                    )}
-                  </span>
-                </div>
-              );
-            })}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#F8F7F4] text-[11px] uppercase tracking-wider text-stone-500 border-b border-[#E5E2DC]">
+                <tr>
+                  <th className="px-4 py-2.5 font-semibold">Transfer No</th>
+                  <th className="px-3 py-2.5 font-semibold">Route &amp; SKU</th>
+                  <th className="px-3 py-2.5 font-semibold text-right">Boxes</th>
+                  <th className="px-4 py-2.5 font-semibold text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {transfers.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-4 py-6 text-center text-stone-500">
+                      No stock transfers yet.
+                    </td>
+                  </tr>
+                ) : (
+                  transfers.slice(0, 5).map((t) => {
+                    const from = branches.find((b) => b.id === t.fromBranchId);
+                    const to = branches.find((b) => b.id === t.toBranchId);
+                    const prod = products.find((p) => p.id === t.productId);
+                    return (
+                      <tr key={t.id} className="hover:bg-[#F8F7F4]/70 transition-colors">
+                        <td className="px-4 py-3 font-mono font-semibold text-stone-900 whitespace-nowrap">
+                          {t.transferNo}
+                        </td>
+                        <td className="px-3 py-3 text-stone-600">
+                          <span className="font-semibold text-stone-800">
+                            {from?.code} → {to?.code}
+                          </span>
+                          <span className="text-stone-400 mx-1">·</span>
+                          <span className="font-mono text-[11px]">{prod?.sku}</span>
+                        </td>
+                        <td className="px-3 py-3 text-right font-mono font-semibold tabular-nums text-stone-900">
+                          {t.quantityBoxes.toLocaleString('en-IN')}
+                        </td>
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                              t.status === 'received'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-amber-100 text-amber-900'
+                            }`}
+                          >
+                            {t.status === 'received' ? (
+                              <>
+                                <CheckCircle2 className="w-3 h-3" /> Received
+                              </>
+                            ) : (
+                              'In Transit'
+                            )}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#E5E2DC] bg-white p-5 shadow-[0_1px_2px_rgba(24,34,29,0.04)]">
-          <div className="flex items-center justify-between mb-3.5">
+        <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[#E5E2DC] bg-[#FAF9F6] px-5 py-3.5">
             <h3 className="text-sm font-bold text-stone-900 flex items-center gap-2">
               <ReceiptText className="w-4 h-4 text-sky-700" />
               Recent Small Slips
@@ -909,66 +933,61 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
               Create Slip →
             </button>
           </div>
-          <div className="space-y-2">
-            {slips.slice(0, 4).map((s) => {
-              const branch = branches.find((b) => b.id === s.branchId);
-              return (
-                <div
-                  key={s.id}
-                  className="flex items-center justify-between rounded-xl border border-stone-100 bg-[#F8F7F4]/70 px-3.5 py-2.5 text-xs"
-                >
-                  <div>
-                    <span className="font-mono font-semibold text-stone-900">{s.slipNo}</span>{' '}
-                    <span className="text-stone-600">
-                      ({branch?.code}) · {s.quantityBoxes} boxes · ₹
-                      {s.totalAmount.toLocaleString('en-IN')}
-                    </span>
-                  </div>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 font-semibold capitalize ${
-                      s.status === 'converted'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : s.status === 'cancelled'
-                        ? 'bg-rose-100 text-rose-700'
-                        : 'bg-amber-100 text-amber-900'
-                    }`}
-                  >
-                    {s.status}
-                  </span>
-                </div>
-              );
-            })}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#F8F7F4] text-[11px] uppercase tracking-wider text-stone-500 border-b border-[#E5E2DC]">
+                <tr>
+                  <th className="px-4 py-2.5 font-semibold">Slip No</th>
+                  <th className="px-3 py-2.5 font-semibold">Branch</th>
+                  <th className="px-3 py-2.5 font-semibold text-right">Boxes</th>
+                  <th className="px-3 py-2.5 font-semibold text-right">Amount</th>
+                  <th className="px-4 py-2.5 font-semibold text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {slips.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-6 text-center text-stone-500">
+                      No small slips yet.
+                    </td>
+                  </tr>
+                ) : (
+                  slips.slice(0, 5).map((s) => {
+                    const branch = branches.find((b) => b.id === s.branchId);
+                    return (
+                      <tr key={s.id} className="hover:bg-[#F8F7F4]/70 transition-colors">
+                        <td className="px-4 py-3 font-mono font-semibold text-stone-900 whitespace-nowrap">
+                          {s.slipNo}
+                        </td>
+                        <td className="px-3 py-3 font-mono text-stone-700">{branch?.code}</td>
+                        <td className="px-3 py-3 text-right font-mono tabular-nums text-stone-700">
+                          {s.quantityBoxes}
+                        </td>
+                        <td className="px-3 py-3 text-right font-mono font-semibold tabular-nums text-stone-900">
+                          ₹{s.totalAmount.toLocaleString('en-IN')}
+                        </td>
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
+                              s.status === 'converted'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : s.status === 'cancelled'
+                                ? 'bg-rose-100 text-rose-700'
+                                : 'bg-amber-100 text-amber-900'
+                            }`}
+                          >
+                            {s.status}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
-      )}
-
-      {/* Live Branch Activity Feed (HO Admin) */}
-      {viewMode === 'overview' && isHO && (
-        <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
-          <div className="border-b border-[#E5E2DC] px-5 py-3.5 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-stone-900 flex items-center gap-2">
-              <Activity className="w-4 h-4 text-[#C26A1B]" />
-              Live Branch Activity Feed ({auditLogs.length} events)
-            </h3>
-          </div>
-          <div className="divide-y divide-stone-100 max-h-60 overflow-y-auto">
-            {auditLogs.slice(0, 12).map((log) => (
-              <div key={log.id} className="px-5 py-2.5 flex items-center justify-between text-xs">
-                <div>
-                  <span className="inline-block rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-stone-700 mr-2">
-                    {log.branchCode}
-                  </span>
-                  <span className="font-mono font-semibold text-[#C26A1B] mr-2">[{log.action}]</span>
-                  <span className="text-stone-800">{log.details}</span>
-                </div>
-                <div className="text-right text-stone-500 shrink-0 ml-4 font-mono text-[11px]">
-                  {new Date(log.createdAt).toLocaleTimeString('en-IN')}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
       )}
     </div>
   );
