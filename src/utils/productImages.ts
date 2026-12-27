@@ -10,6 +10,15 @@ const FALLBACK_SVG =
 export function getProductImageUrl(name: string, sku = ''): string {
   const q = `${name} ${sku}`.toLowerCase();
 
+  if (q.includes('pumpkin')) {
+    return WIKI('Pumpkin_seeds.jpg');
+  }
+  if (q.includes('sunflower')) {
+    return WIKI('Sunflower_seeds.jpg');
+  }
+  if (q.includes('chia') || q.includes('seed')) {
+    return WIKI('Pumpkin_seeds.jpg');
+  }
   if (q.includes('tulasi') || q.includes('tulsi') || q.includes('basil')) {
     return WIKI('Ocimum_tenuiflorum_(Tulsi)_in_Hyderabad_W_IMG_0016.jpg');
   }

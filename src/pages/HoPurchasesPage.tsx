@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Boxes, Download, PackagePlus, ShoppingBag } from 'lucide-react';
+import { Boxes, Download, PackagePlus, Plus, ShoppingBag } from 'lucide-react';
+import { AddProductModal } from '../components/AddProductModal';
 import { useErp } from '../context/ErpContext';
 import { formatInr } from '../utils/erpCalculations';
 
@@ -15,6 +16,7 @@ export const HoPurchasesPage: React.FC = () => {
   const [priceMode, setPriceMode] = useState<'per_kg' | 'per_box'>('per_kg');
   const [rateValue, setRateValue] = useState<number>(280);
   const [notes, setNotes] = useState('');
+  const [showAddProduct, setShowAddProduct] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   const effectiveProductId = productId || products[0]?.id || '';
@@ -180,7 +182,16 @@ export const HoPurchasesPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-stone-600 mb-1">Raisin / Dryfruit SKU</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-medium text-stone-600">Product / SKU</label>
+              <button
+                type="button"
+                onClick={() => setShowAddProduct(true)}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C26A1B] hover:underline cursor-pointer"
+              >
+                <Plus className="w-3 h-3" /> New Product
+              </button>
+            </div>
             <select
               value={effectiveProductId}
               onChange={(e) => handleProductChange(e.target.value)}
@@ -338,6 +349,12 @@ export const HoPurchasesPage: React.FC = () => {
           </table>
         </div>
       </div>
+
+      <AddProductModal
+        open={showAddProduct}
+        onClose={() => setShowAddProduct(false)}
+        onCreated={(msg) => setFeedback({ ok: true, text: msg })}
+      />
     </div>
   );
 };
