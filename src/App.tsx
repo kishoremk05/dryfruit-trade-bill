@@ -48,7 +48,7 @@ const NAV_GROUPS: NavGroup[] = [
     title: 'Operations',
     items: [
       { id: 'dashboard', label: 'Live Stock', icon: LayoutDashboard, perm: null },
-      { id: 'purchases', label: 'HO Purchases', icon: ShoppingBag, perm: 'admin' },
+      { id: 'purchases', label: 'Stock Purchases', icon: ShoppingBag, perm: 'admin' },
       { id: 'transfers', label: 'Stock Transfer', icon: ArrowRightLeft, perm: 'stock_transfer' },
       { id: 'slips', label: 'Small Slips', icon: ReceiptText, perm: 'small_slip' },
       { id: 'billing', label: 'Final Billing', icon: FileCheck2, perm: 'final_bill' },
