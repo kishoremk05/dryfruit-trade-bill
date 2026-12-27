@@ -4,8 +4,6 @@ import {
   BarChart3,
   BookOpenCheck,
   Building2,
-  Cloud,
-  CloudOff,
   FileCheck2,
   LayoutDashboard,
   LogOut,
@@ -15,6 +13,7 @@ import {
   RefreshCw,
   ShieldCheck,
   ShoppingBag,
+  TrendingUp,
   Wallet,
   X,
 } from 'lucide-react';
@@ -74,13 +73,11 @@ const NAV_GROUPS: NavGroup[] = [
 
 const ErpShell: React.FC = () => {
   const {
-    users,
     branches,
+    slips,
+    bills,
     activeUser,
     activeBranch,
-    setActiveUserId,
-    isOfflineSimulated,
-    setOfflineSimulated,
     isEffectiveOffline,
     offlineQueueCount,
     syncOfflineQueue,
@@ -89,6 +86,21 @@ const ErpShell: React.FC = () => {
     isLoadingData,
     signOutSupabase,
   } = useErp();
+
+  const todayStr = new Date().toDateString();
+  const todayBillsSales = bills
+    .filter((b) => new Date(b.createdAt).toDateString() === todayStr)
+    .reduce((sum, b) => sum + b.totalAmount, 0);
+  const todayPendingSlipsSales = slips
+    .filter((s) => s.status === 'pending' && new Date(s.createdAt).toDateString() === todayStr)
+    .reduce((sum, s) => sum + s.totalAmount, 0);
+  const todaySalesAllBranches = todayBillsSales + todayPendingSlipsSales;
+
+  const pendingSlipDue = slips
+    .filter((s) => s.status === 'pending')
+    .reduce((sum, s) => sum + s.totalAmount, 0);
+  const finalBillsDue = bills.reduce((sum, b) => sum + Math.max(0, b.totalAmount - b.paidAmount), 0);
+  const customerDueAllBranches = pendingSlipDue + finalBillsDue;
 
   const [activeTab, setActiveTab] = useState<string>('dashboard');
 
@@ -230,25 +242,23 @@ const ErpShell: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={() => setOfflineSimulated(!isOfflineSimulated)}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
-                  isEffectiveOffline
-                    ? 'border-amber-300 bg-amber-100 text-amber-900'
-                    : 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                }`}
-                title="Toggle offline simulation to test Offline-to-Online Slip Sync"
+              <div
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900"
+                title="Today's total sales across all branches (pending slips + final bills)"
               >
-                {isEffectiveOffline ? (
-                  <>
-                    <CloudOff className="w-3.5 h-3.5" /> Offline ({offlineQueueCount})
-                  </>
-                ) : (
-                  <>
-                    <Cloud className="w-3.5 h-3.5" /> Online
-                  </>
-                )}
-              </button>
+                <TrendingUp className="w-3.5 h-3.5 text-emerald-700" />
+                <span className="text-emerald-700 font-medium">Today&apos;s Sales:</span>
+                <span>₹{todaySalesAllBranches.toLocaleString('en-IN')}</span>
+              </div>
+
+              <div
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-950"
+                title="Total customer amount due across all branches (pending slips + unpaid final bills)"
+              >
+                <Wallet className="w-3.5 h-3.5 text-[#C26A1B]" />
+                <span className="text-amber-800 font-medium">Customer Due:</span>
+                <span>₹{customerDueAllBranches.toLocaleString('en-IN')}</span>
+              </div>
 
               {!isEffectiveOffline && offlineQueueCount > 0 && (
                 <button
@@ -257,27 +267,6 @@ const ErpShell: React.FC = () => {
                 >
                   <RefreshCw className="w-3.5 h-3.5" /> Sync ({offlineQueueCount})
                 </button>
-              )}
-
-              {supabaseConnected && supabaseUserEmail ? (
-                <div className="inline-flex items-center gap-2 rounded-xl border border-[#E5E2DC] bg-stone-50 px-3 py-1.5 text-xs font-semibold text-stone-800">
-                  <span className="rounded bg-[#18221D] px-1.5 py-0.5 font-mono text-[10px] text-white">
-                    {activeUser.branchCode}
-                  </span>
-                  <span className="truncate max-w-[160px] sm:max-w-none">{activeUser.name}</span>
-                </div>
-              ) : (
-                <select
-                  value={activeUser.id}
-                  onChange={(e) => setActiveUserId(e.target.value)}
-                  className="rounded-xl border border-[#E5E2DC] bg-stone-50 px-2.5 py-1.5 text-xs font-medium text-stone-800 max-w-[190px] sm:max-w-none"
-                >
-                  {users.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      [{u.branchCode}] {u.name}
-                    </option>
-                  ))}
-                </select>
               )}
 
               {supabaseConnected && supabaseUserEmail && (
