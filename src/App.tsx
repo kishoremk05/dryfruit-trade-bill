@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { AuthGate } from './components/AuthGate';
 import { BrandIcon } from './components/BrandIcon';
+import { NavbarKpiModal } from './components/NavbarKpiModal';
 import { ErpProvider, useErp } from './context/ErpContext';
 import type { PermissionSet } from './types/erp';
 
@@ -103,6 +104,7 @@ const ErpShell: React.FC = () => {
   const customerDueAllBranches = pendingSlipDue + finalBillsDue;
 
   const [activeTab, setActiveTab] = useState<string>('dashboard');
+  const [navbarModal, setNavbarModal] = useState<'sales' | 'due' | null>(null);
 
   useEffect(() => {
     if (supabaseConnected && !supabaseUserEmail) {
@@ -242,23 +244,27 @@ const ErpShell: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div
-                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900"
-                title="Today's total sales across all branches (pending slips + final bills)"
+              <button
+                type="button"
+                onClick={() => setNavbarModal('sales')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900 hover:bg-emerald-100/70 transition cursor-pointer"
+                title="Click to view Today's Sales breakdown across all branches"
               >
                 <TrendingUp className="w-3.5 h-3.5 text-emerald-700" />
                 <span className="text-emerald-700 font-medium">Today&apos;s Sales:</span>
                 <span>₹{todaySalesAllBranches.toLocaleString('en-IN')}</span>
-              </div>
+              </button>
 
-              <div
-                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-950"
-                title="Total customer amount due across all branches (pending slips + unpaid final bills)"
+              <button
+                type="button"
+                onClick={() => setNavbarModal('due')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-950 hover:bg-amber-100/70 transition cursor-pointer"
+                title="Click to view Customer Due breakdown across all branches"
               >
                 <Wallet className="w-3.5 h-3.5 text-[#C26A1B]" />
                 <span className="text-amber-800 font-medium">Customer Due:</span>
                 <span>₹{customerDueAllBranches.toLocaleString('en-IN')}</span>
-              </div>
+              </button>
 
               {!isEffectiveOffline && offlineQueueCount > 0 && (
                 <button
@@ -309,6 +315,12 @@ const ErpShell: React.FC = () => {
           )}
         </main>
       </div>
+
+      <NavbarKpiModal
+        mode={navbarModal}
+        onClose={() => setNavbarModal(null)}
+        onNavigate={setActiveTab}
+      />
     </div>
   );
 };
