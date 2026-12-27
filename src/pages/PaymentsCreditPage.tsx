@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { AlertTriangle, Banknote, Landmark } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { AlertTriangle, Banknote, CheckCircle2, Landmark, X } from 'lucide-react';
 import { useErp } from '../context/ErpContext';
 import type { PaymentMode } from '../types/erp';
 
@@ -13,6 +13,12 @@ export const PaymentsCreditPage: React.FC = () => {
   const [referenceNo, setReferenceNo] = useState('');
   const [showSettled, setShowSettled] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(null), 5000);
+    return () => clearTimeout(timer);
+  }, [feedback]);
 
   const cashPayments = payments.filter((p) => p.paymentMode === 'cash');
   const bankPayments = payments.filter((p) => p.paymentMode !== 'cash');
@@ -30,6 +36,7 @@ export const PaymentsCreditPage: React.FC = () => {
     if (res.ok) {
       setAmount(0);
       setReferenceNo('');
+      setSelectedBillId('');
     }
   };
 
@@ -44,6 +51,39 @@ export const PaymentsCreditPage: React.FC = () => {
           collection accounting.
         </p>
       </div>
+
+      {feedback && (
+        <div
+          role="alert"
+          className={`fixed top-16 right-5 z-50 w-full max-w-sm rounded-2xl border p-4 shadow-xl transition-all ${
+            feedback.ok
+              ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
+              : 'border-rose-300 bg-rose-50 text-rose-950'
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            {feedback.ok ? (
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+            ) : (
+              <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+            )}
+            <div className="flex-1 min-w-0">
+              <div className="text-xs font-bold uppercase tracking-wider">
+                {feedback.ok ? 'Payment Updated' : 'Action Failed'}
+              </div>
+              <div className="text-sm font-medium mt-0.5">{feedback.text}</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              className="rounded-lg p-1 text-stone-500 hover:bg-black/5 cursor-pointer"
+              aria-label="Close alert"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {feedback && (
         <div
