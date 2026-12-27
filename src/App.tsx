@@ -289,7 +289,7 @@ const ErpShell: React.FC = () => {
         </header>
 
         <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 py-6">
-          {isLoadingData ? (
+          {isLoadingData && branches.length === 0 ? (
             <div className="py-16 text-center text-xs font-medium text-stone-500">
               Syncing live branch data...
             </div>
