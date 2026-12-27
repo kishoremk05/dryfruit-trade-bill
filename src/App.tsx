@@ -13,7 +13,6 @@ import {
   Menu,
   ReceiptText,
   RefreshCw,
-  RotateCcw,
   ShieldCheck,
   ShoppingBag,
   Wallet,
@@ -89,7 +88,6 @@ const ErpShell: React.FC = () => {
     supabaseUserEmail,
     isLoadingData,
     signOutSupabase,
-    resetDemoData,
   } = useErp();
 
   const [activeTab, setActiveTab] = useState<string>('dashboard');
@@ -282,22 +280,13 @@ const ErpShell: React.FC = () => {
                 </select>
               )}
 
-              {supabaseConnected && supabaseUserEmail ? (
+              {supabaseConnected && supabaseUserEmail && (
                 <button
                   onClick={() => signOutSupabase()}
                   className="inline-flex items-center gap-1 rounded-xl border border-[#E5E2DC] px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Sign Out</span>
-                </button>
-              ) : (
-                <button
-                  onClick={() => resetDemoData()}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#E5E2DC] px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 cursor-pointer"
-                  title="Reset demo data to initial state"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Reset</span>
                 </button>
               )}
             </div>

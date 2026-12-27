@@ -1,18 +1,4 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import {
-  INITIAL_AUDIT_LOGS,
-  INITIAL_BILLS,
-  INITIAL_BRANCHES,
-  INITIAL_CUSTOMERS,
-  INITIAL_FINAL_LEDGER,
-  INITIAL_INVENTORY,
-  INITIAL_PAYMENTS,
-  INITIAL_PENDING_LEDGER,
-  INITIAL_PRODUCTS,
-  INITIAL_SLIPS,
-  INITIAL_TRANSFERS,
-  INITIAL_USERS,
-} from '../data/initialData';
 import { offlineDb } from '../lib/offlineDb';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type {
@@ -73,35 +59,16 @@ function getEmptyProductionState(): PersistedState {
   };
 }
 
-function getDefaultDemoState(): PersistedState {
-  return {
-    branches: INITIAL_BRANCHES,
-    products: INITIAL_PRODUCTS,
-    users: INITIAL_USERS,
-    inventory: INITIAL_INVENTORY,
-    customers: INITIAL_CUSTOMERS,
-    transfers: INITIAL_TRANSFERS,
-    slips: INITIAL_SLIPS,
-    bills: INITIAL_BILLS,
-    payments: INITIAL_PAYMENTS,
-    pendingLedger: INITIAL_PENDING_LEDGER,
-    finalLedger: INITIAL_FINAL_LEDGER,
-    hoPurchases: [],
-    auditLogs: INITIAL_AUDIT_LOGS,
-    activeUserId: INITIAL_USERS[0].id,
-  };
-}
-
 function loadInitialState(): PersistedState {
   if (isSupabaseConfigured) {
     return getEmptyProductionState();
   }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return getDefaultDemoState();
-    return { ...getDefaultDemoState(), ...JSON.parse(raw) };
+    if (!raw) return getEmptyProductionState();
+    return { ...getEmptyProductionState(), ...JSON.parse(raw) };
   } catch {
-    return getDefaultDemoState();
+    return getEmptyProductionState();
   }
 }
 
@@ -201,7 +168,6 @@ interface ErpContextValue extends PersistedState {
   supabaseUserEmail: string | null;
   signInWithSupabase: (email: string, password: string) => Promise<ActionResult>;
   signOutSupabase: () => Promise<void>;
-  resetDemoData: () => Promise<void>;
 }
 
 const FALLBACK_USER: BranchUser = {
@@ -1414,7 +1380,7 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const signInWithSupabase: ErpContextValue['signInWithSupabase'] = async (email, password) => {
     if (!isSupabaseConfigured || !supabase) {
-      return { ok: false, message: 'Supabase .env not configured. Running in Demo Mode.' };
+      return { ok: false, message: 'Supabase is not configured. Please check environment settings.' };
     }
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return { ok: false, message: error.message };
@@ -1571,18 +1537,6 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   };
 
-  const resetDemoData = async () => {
-    await offlineDb.offlineSlips.clear();
-    await refreshQueueCount();
-    if (isSupabaseConfigured) {
-      await hydrateAllFromSupabase();
-      return;
-    }
-    const fresh = getDefaultDemoState();
-    setState(fresh);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
-  };
-
   return (
     <ErpContext.Provider
       value={{
@@ -1619,7 +1573,6 @@ export const ErpProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         supabaseUserEmail,
         signInWithSupabase,
         signOutSupabase,
-        resetDemoData,
       }}
     >
       {children}
