@@ -47,63 +47,60 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
   const pendingPct = Math.round((pendingSlipTotal / ledgerExposureTotal) * 100);
 
   return (
-    <div className="space-y-6">
-      {/* Action Strip for Pending Transfers / Quick Workflows */}
-      <div className="rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50 via-[#FFFBF4] to-white p-4 sm:p-5 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#C26A1B]" />
-              Live Operations Desk
+    <div className="space-y-4">
+      {/* Compact Operations Action Strip */}
+      <div className="rounded-xl border border-amber-200/80 bg-gradient-to-r from-amber-50/90 via-[#FFFBF4] to-white px-3.5 py-2.5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="inline-flex h-2 w-2 shrink-0 rounded-full bg-[#C26A1B]" />
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="text-xs font-bold text-stone-900">
+                {isHO ? 'Operations Desk' : `${activeBranch.name}`}
+              </span>
+              <span className="text-[11px] text-stone-600">
+                {pendingTransfers.length > 0
+                  ? `${pendingTransfers.length} dispatch(es) awaiting receipt`
+                  : 'All dispatches received'}
+              </span>
             </div>
-            <h2 className="mt-1.5 text-base font-bold text-stone-900 tracking-tight">
-              {isHO
-                ? 'Multi-Branch Raisin Inventory & Billing'
-                : `${activeBranch.name} — Live Inventory & Billing`}
-            </h2>
-            <p className="text-xs text-stone-600 mt-0.5">
-              {pendingTransfers.length > 0
-                ? `${pendingTransfers.length} stock dispatch(es) awaiting branch receipt confirmation.`
-                : 'All dispatched stock transfers have been received.'}
-            </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {activeUser.permissions.stock_transfer && (
               <button
                 onClick={() => onNavigate('transfers')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#C26A1B] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#A85814] transition cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#C26A1B] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#A85814] transition cursor-pointer"
               >
-                {isHO ? `Stock Transfers (${pendingTransfers.length})` : `Incoming Stock (${pendingTransfers.length})`}
-                <ArrowRight className="w-3.5 h-3.5" />
+                {isHO ? `Transfers (${pendingTransfers.length})` : `Incoming (${pendingTransfers.length})`}
+                <ArrowRight className="w-3 h-3" />
               </button>
             )}
             {activeUser.permissions.small_slip && (
               <button
                 onClick={() => onNavigate('slips')}
-                className="rounded-xl border border-[#E5E2DC] bg-white px-3.5 py-2 text-xs font-semibold text-stone-800 hover:bg-stone-50 transition cursor-pointer"
+                className="rounded-lg border border-[#E5E2DC] bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-800 hover:bg-stone-50 transition cursor-pointer"
               >
-                New Small Slip
+                + Small Slip
               </button>
             )}
             <button
               onClick={() => onNavigate('billing')}
-              className="rounded-xl border border-[#E5E2DC] bg-white px-3.5 py-2 text-xs font-semibold text-stone-800 hover:bg-stone-50 transition cursor-pointer"
+              className="rounded-lg border border-[#E5E2DC] bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-800 hover:bg-stone-50 transition cursor-pointer"
             >
-              Convert to Bill
+              Final Bill
             </button>
             <button
               onClick={() => onNavigate('ledgers')}
-              className="rounded-xl border border-[#E5E2DC] bg-white px-3.5 py-2 text-xs font-semibold text-stone-800 hover:bg-stone-50 transition cursor-pointer"
+              className="rounded-lg border border-[#E5E2DC] bg-white px-2.5 py-1 text-[11px] font-semibold text-stone-800 hover:bg-stone-50 transition cursor-pointer"
             >
-              Dual Ledger
+              Ledgers
             </button>
           </div>
         </div>
       </div>
 
       {/* Branch Pulse Strip (HO Admin only) */}
-      {isHO && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      {isHO && branches.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2.5">
           {branches.map((b) => {
             const brBoxes = getBranchTotal(b.id);
             const pct = totalBoxes > 0 ? Math.round((brBoxes / totalBoxes) * 100) : 0;
@@ -111,28 +108,34 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
             return (
               <div
                 key={b.id}
-                className={`rounded-2xl border p-3.5 transition ${
+                className={`rounded-xl border px-3 py-2.5 transition ${
                   isCurrent
-                    ? 'border-[#C26A1B] bg-white shadow-sm ring-1 ring-[#C26A1B]/20'
-                    : 'border-[#E5E2DC] bg-white'
+                    ? 'border-[#C26A1B] bg-gradient-to-b from-amber-50/40 to-white shadow-xs ring-1 ring-[#C26A1B]/15'
+                    : 'border-[#E5E2DC] bg-white hover:border-stone-300'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-stone-900">
-                    <MapPin className={`w-3 h-3 ${isCurrent ? 'text-[#C26A1B]' : 'text-stone-400'}`} />
+                <div className="flex items-center justify-between gap-1">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-stone-900">
+                    <MapPin className={`w-3 h-3 shrink-0 ${isCurrent ? 'text-[#C26A1B]' : 'text-stone-400'}`} />
                     {b.code}
                   </span>
-                  <span className="text-[10px] font-mono text-stone-500">{pct}%</span>
+                  <span className="rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-stone-600">
+                    {pct}%
+                  </span>
                 </div>
                 <div className="text-[11px] text-stone-500 truncate mt-0.5">{b.city}</div>
-                <div className="mt-2 font-mono text-lg font-bold text-stone-900 tabular-nums">
-                  {brBoxes.toLocaleString('en-IN')}
-                  <span className="text-[10px] font-sans font-normal text-stone-400 ml-1">boxes</span>
+                <div className="mt-1.5 flex items-baseline justify-between">
+                  <span className="font-mono text-base font-bold text-stone-900 tabular-nums">
+                    {brBoxes.toLocaleString('en-IN')}
+                  </span>
+                  <span className="text-[10px] text-stone-400">boxes</span>
                 </div>
-                <div className="mt-2 h-1.5 w-full rounded-full bg-stone-100 overflow-hidden">
+                <div className="mt-1.5 h-1 w-full rounded-full bg-stone-100 overflow-hidden">
                   <div
-                    className={`h-full rounded-full ${isCurrent ? 'bg-[#C26A1B]' : 'bg-[#18221D]/70'}`}
-                    style={{ width: `${Math.max(pct, brBoxes > 0 ? 6 : 0)}%` }}
+                    className={`h-full rounded-full transition-all ${
+                      isCurrent ? 'bg-[#C26A1B]' : brBoxes > 0 ? 'bg-[#18221D]/75' : 'bg-transparent'
+                    }`}
+                    style={{ width: `${brBoxes > 0 ? Math.max(pct, 8) : 0}%` }}
                   />
                 </div>
               </div>
@@ -216,76 +219,135 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ onNavigate }) => {
 
       {/* Live Multi-Branch Inventory Matrix */}
       <div className="rounded-2xl border border-[#E5E2DC] bg-white shadow-[0_1px_2px_rgba(24,34,29,0.04)] overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E2DC] px-5 py-4">
-          <div>
-            <h3 className="text-sm font-bold text-stone-900">
-              Live Branch-Wise Stock Matrix (Boxes)
-            </h3>
-            <p className="text-xs text-stone-500 mt-0.5">
-              Viewing as: <span className="font-semibold text-stone-800">{activeBranch.name}</span>{' '}
-              {isHO ? '(Consolidated HO View)' : '(Branch View)'}
-            </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E2DC] bg-[#FAF9F6] px-5 py-3.5">
+          <div className="flex items-center gap-3">
+            <span className="rounded-lg bg-amber-100/80 p-1.5 text-[#C26A1B]">
+              <Boxes className="w-4 h-4" />
+            </span>
+            <div>
+              <h3 className="text-sm font-bold text-stone-900">
+                Live Branch-Wise Stock Matrix (Boxes)
+              </h3>
+              <p className="text-[11px] text-stone-500">
+                {products.length} SKU(s) · {isHO ? `Consolidated across ${branches.length} locations` : activeBranch.name}
+              </p>
+            </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 border border-emerald-200">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
             Live Sync
           </span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-left text-xs">
             <thead className="bg-[#F8F7F4] text-[11px] uppercase tracking-wider text-stone-500 border-b border-[#E5E2DC]">
               <tr>
-                <th className="px-5 py-3 font-semibold">Raisin / Dryfruit SKU</th>
+                <th className="px-5 py-2.5 font-semibold min-w-[230px]">Raisin / Dryfruit SKU</th>
                 {(isHO ? branches : [activeBranch]).map((b) => (
-                  <th key={b.id} className="px-4 py-3 font-semibold text-right">
-                    <span className={b.id === activeBranch.id ? 'text-[#C26A1B] font-bold' : ''}>
-                      {b.code} ({b.city})
-                    </span>
+                  <th
+                    key={b.id}
+                    className={`px-3.5 py-2.5 font-semibold text-right whitespace-nowrap ${
+                      b.id === activeBranch.id ? 'bg-amber-50/50 text-[#C26A1B]' : ''
+                    }`}
+                  >
+                    <div>{b.code}</div>
+                    <div className="text-[10px] font-normal normal-case text-stone-400">{b.city}</div>
                   </th>
                 ))}
-                {isHO && <th className="px-5 py-3 font-semibold text-right">Total</th>}
+                {isHO && (
+                  <th className="px-5 py-2.5 font-semibold text-right bg-stone-100/60 text-stone-800">
+                    Total
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
-              {products.map((p) => {
-                const visibleCols = isHO ? branches : [activeBranch];
-                const rowTotal = visibleCols.reduce((sum, b) => sum + getQty(b.id, p.id), 0);
-                return (
-                  <tr key={p.id} className="hover:bg-[#F8F7F4]/60 transition-colors">
-                    <td className="px-5 py-3.5">
-                      <div className="font-semibold text-stone-900">{p.name}</div>
-                      <div className="text-xs text-stone-500 font-mono mt-0.5">
-                        {p.sku} · {p.weightPerBoxKg} kg/box · ₹{p.defaultRatePerBox.toLocaleString('en-IN')}
-                      </div>
-                    </td>
-                    {visibleCols.map((b) => {
-                      const qty = getQty(b.id, p.id);
-                      return (
-                        <td key={b.id} className="px-4 py-3.5 text-right font-mono tabular-nums">
-                          <span
-                            className={`inline-block rounded-lg px-2.5 py-1 text-xs font-semibold ${
-                              qty === 0
-                                ? 'bg-stone-100 text-stone-400'
-                                : qty < 100
-                                ? 'bg-rose-50 text-rose-700 border border-rose-200/70'
-                                : 'bg-emerald-50 text-emerald-800 border border-emerald-200/70'
+              {products.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={(isHO ? branches.length + 2 : 2)}
+                    className="px-5 py-8 text-center text-xs text-stone-500"
+                  >
+                    No products found. Add SKUs in Master Data to track stock.
+                  </td>
+                </tr>
+              ) : (
+                products.map((p) => {
+                  const visibleCols = isHO ? branches : [activeBranch];
+                  const rowTotal = visibleCols.reduce((sum, b) => sum + getQty(b.id, p.id), 0);
+                  return (
+                    <tr key={p.id} className="hover:bg-[#F8F7F4]/70 transition-colors">
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-2">
+                          <span className="rounded bg-stone-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-stone-700">
+                            {p.sku}
+                          </span>
+                          <span className="font-semibold text-stone-900">{p.name}</span>
+                        </div>
+                        <div className="text-[11px] text-stone-500 mt-0.5">
+                          {p.weightPerBoxKg} kg/box · ₹{p.defaultRatePerBox.toLocaleString('en-IN')}/box
+                        </div>
+                      </td>
+                      {visibleCols.map((b) => {
+                        const qty = getQty(b.id, p.id);
+                        return (
+                          <td
+                            key={b.id}
+                            className={`px-3.5 py-3 text-right font-mono tabular-nums ${
+                              b.id === activeBranch.id ? 'bg-amber-50/30' : ''
                             }`}
                           >
-                            {qty.toLocaleString('en-IN')}
-                          </span>
+                            {qty === 0 ? (
+                              <span className="text-stone-300">—</span>
+                            ) : (
+                              <span
+                                className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${
+                                  qty < 100
+                                    ? 'bg-rose-50 text-rose-700 border border-rose-200/70'
+                                    : 'bg-emerald-50 text-emerald-800 border border-emerald-200/70'
+                                }`}
+                              >
+                                {qty.toLocaleString('en-IN')}
+                              </span>
+                            )}
+                          </td>
+                        );
+                      })}
+                      {isHO && (
+                        <td className="px-5 py-3 text-right font-mono font-bold text-stone-900 tabular-nums bg-stone-50/70">
+                          {rowTotal.toLocaleString('en-IN')}
                         </td>
-                      );
-                    })}
-                    {isHO && (
-                      <td className="px-5 py-3.5 text-right font-mono font-bold text-stone-900 tabular-nums">
-                        {rowTotal.toLocaleString('en-IN')}
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
+                      )}
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
+            {products.length > 0 && (
+              <tfoot className="border-t border-[#E5E2DC] bg-[#F8F7F4] font-mono text-xs font-bold text-stone-900">
+                <tr>
+                  <td className="px-5 py-2.5 font-sans text-[11px] uppercase tracking-wider text-stone-600">
+                    Branch Total (Boxes)
+                  </td>
+                  {(isHO ? branches : [activeBranch]).map((b) => (
+                    <td
+                      key={b.id}
+                      className={`px-3.5 py-2.5 text-right tabular-nums ${
+                        b.id === activeBranch.id ? 'bg-amber-50/50 text-[#C26A1B]' : ''
+                      }`}
+                    >
+                      {getBranchTotal(b.id).toLocaleString('en-IN')}
+                    </td>
+                  ))}
+                  {isHO && (
+                    <td className="px-5 py-2.5 text-right tabular-nums bg-stone-200/50">
+                      {totalBoxes.toLocaleString('en-IN')}
+                    </td>
+                  )}
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
       </div>
